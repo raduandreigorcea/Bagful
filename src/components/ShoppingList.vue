@@ -51,8 +51,6 @@ const props = defineProps({
     type: Map as PropType<Map<string, ListMemberProfile>>,
     default: () => new Map(),
   },
-  // Who is looking, so their own rows can go without a face.
-  currentUserId: { type: String, default: '' },
   // Rows another member just added, for a brief highlight as they arrive.
   freshIds: { type: Object as PropType<ReadonlySet<string>>, default: () => new Set() },
   loading: { type: Boolean, default: false },
@@ -190,17 +188,6 @@ const shopCounts = computed(() => {
 // Everything each row needs, worked out once per render instead of per row
 // inside the v-for. The drain lookups were the reason: indexOf() per row over
 // the draining list is quadratic in the row count.
-// A face marks a row somebody ELSE added; your own face on most of the list said
-// nothing. Where nothing on the list is anyone else's, no row keeps room for one.
-const hasOthersRows = computed(() =>
-  visibleItems.value.some((item) => item.added_by !== props.currentUserId),
-)
-
-function authorFace(item: ShoppingItemRow): 'face' | 'space' | 'none' {
-  if (item.added_by !== props.currentUserId) return 'face'
-  return hasOthersRows.value ? 'space' : 'none'
-}
-
 const rowMeta = computed(() => {
   const drainOrder = new Map(drainingIds.value.map((id, index) => [id, index]))
   const meta = new Map<string, {
@@ -580,7 +567,6 @@ const labelText = computed(() =>
         :item="entry.item"
         :avatar-url="rowMeta.get(entry.item.id)?.avatarUrl"
         :avatar-name="rowMeta.get(entry.item.id)?.avatarName ?? ''"
-        :author="authorFace(entry.item)"
         :draining="rowMeta.get(entry.item.id)?.draining ?? false"
         :drain-index="rowMeta.get(entry.item.id)?.drainIndex ?? 0"
         :fresh="freshIds.has(entry.item.id)"

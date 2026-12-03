@@ -976,7 +976,6 @@ async function reconcileActiveList() {
           v-model:sort="listSort"
           v-model:shop-filter="listShop"
           :member-profiles="memberProfileMap"
-          :current-user-id="effectiveUserId"
           :fresh-ids="freshIds"
           :loading="listLoading"
           :show-empty="showEmptyState"

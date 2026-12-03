@@ -35,9 +35,6 @@ const props = defineProps({
   },
   // Author avatar/name, resolved live from the list roster by item.added_by —
   // the row itself no longer carries a copied name/photo.
-  // 'face' draws who added the row; 'space' keeps that column empty so the
-  // counts stay in one line beside rows that have a face; 'none' drops it.
-  author: { type: String as PropType<'face' | 'space' | 'none'>, default: 'face' },
   avatarUrl: {
     type: String,
     default: null,
@@ -561,14 +558,8 @@ function settle() {
            Not draggable: a mouse drags an <img> as an image, and the browser's
            drag-and-drop then cancels the pointer, so a swipe that started on the
            photo snapped back instead of ticking or removing the row. -->
-      <span
-        v-if="author === 'space'"
-        class="item-avatar item-avatar--space"
-        aria-hidden="true"
-        @click="onToggleClick"
-      ></span>
       <img
-        v-else-if="author === 'face' && avatarUrl"
+        v-if="avatarUrl"
         :src="avatarUrl"
         :alt="t('common.avatarAlt', { name: avatarLabel })"
         class="item-avatar"
@@ -576,7 +567,7 @@ function settle() {
         @click="onToggleClick"
       />
       <span
-        v-else-if="author === 'face'"
+        v-else
         class="item-avatar item-avatar--fallback"
         :title="avatarLabel"
         @click="onToggleClick"
@@ -914,10 +905,6 @@ function settle() {
   object-fit: cover;
   flex-shrink: 0;
   border: var(--border-width-thin) solid var(--border-main);
-}
-
-.item-avatar--space {
-  border-color: transparent;
 }
 
 .item-avatar--fallback {
