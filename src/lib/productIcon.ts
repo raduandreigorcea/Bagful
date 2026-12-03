@@ -65,7 +65,7 @@ const ICON_RULES = [
   { icon: 'ice-cream', keywords: ['inghetata', 'ice cream', 'gelato'] },
 
   // ─── Bakery ────────────────────────────────────────────────────────────────
-  { icon: 'bread', keywords: ['brot', 'pane', 'pain', 'brood', 'paine', 'bread', 'toast', 'painici', 'lipii', 'chifla', 'chifle', 'bun', 'buns', 'franzela', 'lipie', 'tortilla', 'lavash', 'pesmet', 'breadcrumbs'] },
+  { icon: 'bread', keywords: ['brot', 'pane', 'pain', 'brood', 'paine', 'painea', 'bread', 'toast', 'painici', 'lipii', 'chifla', 'chifle', 'bun', 'buns', 'franzela', 'lipie', 'tortilla', 'lavash', 'pesmet', 'breadcrumbs'] },
   { icon: 'baguette', keywords: ['bagheta', 'baguette'] },
   { icon: 'croissant', keywords: ['croissant', 'croisant', 'cornuri', 'cornulete', 'foietaj', 'puff pastry', 'aluat'] },
   { icon: 'pretzel', keywords: ['pretzel', 'covrig', 'covrigi', 'covrigei', 'sticksuri', 'grisine'] },
@@ -262,7 +262,7 @@ const cache = new Map<string, string>()
 // fruit after them only says the flavour. Without this the longer fruit word wins
 // ("capsuni" outruns "gem"). Kept to words that name a product on their own, so
 // phrases like "apa de gura" still resolve by the longest-keyword rule.
-const LEAD_WORDS = new Set(['gem', 'dulceata', 'iaurt', 'inghetata', 'sirop', 'bere', 'vin', 'cafea', 'ceai', 'paine', 'branza', 'cascaval', 'seminte', 'deodorant', 'sampon', 'shampoo', 'cereale', 'chifle', 'cornuri', 'tort', 'chec', 'prajitura'])
+const LEAD_WORDS = new Set(['gem', 'dulceata', 'iaurt', 'inghetata', 'sirop', 'bere', 'vin', 'cafea', 'ceai', 'paine', 'painea', 'branza', 'cascaval', 'seminte', 'deodorant', 'sampon', 'shampoo', 'cereale', 'chifle', 'cornuri', 'tort', 'chec', 'prajitura'])
 
 function firstMatch(haystack: string) {
   for (const matcher of MATCHERS) {

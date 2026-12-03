@@ -500,6 +500,21 @@ const resolvedDisplayName = computed(() => props.displayName || t('account.fallb
   animation: modal-rise-out var(--transition-base) var(--ease-fall) forwards;
 }
 
+/* On the desktop column the menu opens under the avatar that was pressed, the way
+   the list menu opens under the list's name, instead of in the middle of the
+   screen. */
+@media (min-width: 900px) {
+  .account-overlay {
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding-top: calc(var(--header-height) + var(--safe-top) + var(--space-1));
+    padding-right: max(var(--space-4), calc((100% - var(--desktop-column)) / 2));
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 @media (max-width: 520px) {
   .account-overlay {
     align-items: flex-end;

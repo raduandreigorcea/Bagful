@@ -501,6 +501,7 @@ const fr: Catalog = {
     'Impossible d’activer les notifications. Vous pouvez réessayer depuis les paramètres du compte.',
   'common.undo': 'Annuler',
   'item.removedToast': '{name} retiré',
+  'item.checkedToast': '{name} est dans le panier',
   'sort.buttonLabel': 'Trier et filtrer',
   'sort.buttonLabelFiltered': 'Trier et filtrer (filtré)',
   'sort.heading': 'Ordre',

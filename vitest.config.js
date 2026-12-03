@@ -48,6 +48,11 @@ export default defineConfig({
       VITE_POSTHOG_NIGHTLY_KEY: '',
     },
     environment: 'node',
+    // Newer Node ships a localStorage global of its own, which is undefined
+    // without a backing file and shadows the one happy-dom provides.
+    execArgv: process.allowedNodeEnvironmentFlags.has('--no-experimental-webstorage')
+      ? ['--no-experimental-webstorage']
+      : [],
     include: ['test/**/*.{test,spec}.{js,ts}'],
     // A component test that mounts a whole list takes about 2s alone and went
     // past the 5s default under a full parallel run, failing at random. Room for

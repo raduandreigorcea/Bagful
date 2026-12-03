@@ -502,6 +502,7 @@ const ro: Catalog = {
     'Notificările nu au putut fi activate. Poți încerca din nou din Setările contului.',
   'common.undo': 'Anulează',
   'item.removedToast': 'Ai scos {name}',
+  'item.checkedToast': '{name} e în coș',
   'sort.buttonLabel': 'Ordine și filtru',
   'sort.buttonLabelFiltered': 'Ordine și filtru (filtrat)',
   'sort.heading': 'Ordine',

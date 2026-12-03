@@ -538,6 +538,7 @@ export default {
     'Could not enable notifications. You can try again from Account Settings.',
   'common.undo': 'Undo',
   'item.removedToast': 'Removed {name}',
+  'item.checkedToast': '{name} is in the cart',
   'sort.buttonLabel': 'Sort and filter',
   'sort.buttonLabelFiltered': 'Sort and filter (filtered)',
   'sort.heading': 'Order',

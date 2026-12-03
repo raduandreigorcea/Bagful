@@ -319,3 +319,10 @@ describe('memoization', () => {
     expect(getProductIcon('Spice Mix Burrito')).not.toBe('shampoo')
   })
 })
+
+describe('inflected and flavoured names', () => {
+  it('draws "painea" as bread and flavoured milk as milk', () => {
+    expect(getProductIcon('Painea brutarului cu maia')).toBe('bread')
+    expect(getProductIcon('Lapte UHT cu banane', 'Fulga')).toBe('milk')
+  })
+})

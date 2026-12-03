@@ -505,6 +505,7 @@ const de: Catalog = {
     'Benachrichtigungen konnten nicht aktiviert werden. Du kannst es in den Kontoeinstellungen erneut versuchen.',
   'common.undo': 'Rückgängig',
   'item.removedToast': '{name} entfernt',
+  'item.checkedToast': '{name} ist im Wagen',
   'sort.buttonLabel': 'Sortieren und filtern',
   'sort.buttonLabelFiltered': 'Sortieren und filtern (gefiltert)',
   'sort.heading': 'Reihenfolge',

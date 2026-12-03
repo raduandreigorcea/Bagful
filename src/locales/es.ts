@@ -500,6 +500,7 @@ const es: Catalog = {
     'No se han podido activar las notificaciones. Puedes volver a intentarlo desde los Ajustes de la cuenta.',
   'common.undo': 'Deshacer',
   'item.removedToast': '{name} quitado',
+  'item.checkedToast': '{name} está en el carrito',
   'sort.buttonLabel': 'Ordenar y filtrar',
   'sort.buttonLabelFiltered': 'Ordenar y filtrar (filtrado)',
   'sort.heading': 'Orden',

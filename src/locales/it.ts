@@ -499,6 +499,7 @@ const it: Catalog = {
     'Non è stato possibile attivare le notifiche. Puoi riprovare dalle Impostazioni account.',
   'common.undo': 'Annulla',
   'item.removedToast': '{name} rimosso',
+  'item.checkedToast': '{name} è nel carrello',
   'sort.buttonLabel': 'Ordina e filtra',
   'sort.buttonLabelFiltered': 'Ordina e filtra (filtrato)',
   'sort.heading': 'Ordine',
