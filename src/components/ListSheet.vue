@@ -144,7 +144,13 @@ function pick(id: string) {
     <h4 v-if="mode === 'all'" class="sheet-body__heading">
       {{ t('switcher.heading') }}
     </h4>
-    <div v-for="list in lists" :key="list.id" class="list-row" role="none">
+    <div
+      v-for="list in lists"
+      :key="list.id"
+      class="list-row"
+      :class="{ 'list-row--current': list.id === listId }"
+      role="none"
+    >
       <button
         type="button"
         class="list-card"
@@ -295,29 +301,82 @@ function pick(id: string) {
   margin-top: 0.35rem;
 }
 
+/* One box per list, holding its two presses: the card switches, the strip on its
+   right shows who is in it. The border, the corners and the current list's tint
+   belong to the box, so the strip reads as part of that list. */
 .list-row {
   display: flex;
-  gap: 0.35rem;
+  flex-shrink: 0;
   margin-top: 0.35rem;
+  border: var(--border-width-thin) solid var(--border-main);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.list-row--current {
+  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--bg-surface));
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--bg-surface));
+}
+
+.list-card,
+.list-people {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--transition-fast) var(--ease-standard);
+}
+
+.list-card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 72px;
+  padding: var(--space-3);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
 }
 
 .list-people {
   flex-shrink: 0;
-  width: 44px;
+  width: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: var(--border-width-thin) solid var(--border-main);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface);
+  border-left: var(--border-width-thin) solid var(--border-main);
   color: var(--text-secondary);
-  cursor: pointer;
+}
+
+.list-row--current .list-people {
+  border-left-color: color-mix(in srgb, var(--color-primary) 30%, var(--bg-surface));
+}
+
+.list-card:hover,
+.list-people:hover {
+  background: var(--bg-hover);
 }
 
 .list-people:hover {
-  background: var(--bg-hover);
   color: var(--color-primary);
+}
+
+/* Neither half shrinks on its own when pressed: that would pull it away from the
+   other and undo the one box. The fill answers the press. */
+.list-card:active,
+.list-people:active {
+  background: var(--bg-press);
+  scale: none;
+}
+
+/* Inset, since the box clips anything drawn outside it. */
+.list-card:focus-visible,
+.list-people:focus-visible {
+  outline-offset: -2px;
 }
 
 .list-people__icon {
@@ -332,43 +391,6 @@ function pick(id: string) {
   stroke: currentColor;
   stroke-width: 2;
   fill: none;
-}
-
-.list-card {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 72px;
-  padding: var(--space-3);
-  border: var(--border-width-thin) solid var(--border-main);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background var(--transition-fast) var(--ease-standard),
-    border-color var(--transition-fast) var(--ease-standard),
-    scale var(--transition-base) var(--ease-rise);
-}
-
-.list-card:hover {
-  background: var(--bg-hover);
-}
-
-.list-card:active {
-  background: var(--bg-press);
-  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--bg-surface));
-}
-
-.list-card--current {
-  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--bg-surface));
-  background: color-mix(in srgb, var(--color-primary) 6%, var(--bg-surface));
 }
 
 .list-card__tile {
@@ -456,6 +478,7 @@ function pick(id: string) {
 
 @media (prefers-reduced-motion: reduce) {
   .list-card,
+  .list-people,
   .list-card__fill {
     transition: none;
   }
