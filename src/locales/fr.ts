@@ -126,6 +126,7 @@ const fr: Catalog = {
   'switcher.left': { one: '{n} à acheter', other: '{n} à acheter' },
   'switcher.empty': 'Rien pour le moment',
   'switcher.showMembers': 'Qui est dans {name}',
+  'switcher.others': 'Autres listes',
 
   'filter.shopHeading': 'Magasin',
   'filter.shopAny.label': 'Tous les magasins',

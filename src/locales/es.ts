@@ -127,6 +127,7 @@ const es: Catalog = {
   'switcher.left': { one: '{n} por comprar', other: '{n} por comprar' },
   'switcher.empty': 'Todavía no hay nada',
   'switcher.showMembers': 'Quién está en {name}',
+  'switcher.others': 'Otras listas',
 
   'filter.shopHeading': 'Tienda',
   'filter.shopAny.label': 'Cualquier tienda',

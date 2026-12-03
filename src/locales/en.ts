@@ -158,6 +158,7 @@ export default {
   'switcher.left': { one: '{n} to buy', other: '{n} to buy' },
   'switcher.empty': 'Nothing here yet',
   'switcher.showMembers': 'Who is in {name}',
+  'switcher.others': 'Other lists',
 
   'filter.shopHeading': 'Shop',
   'filter.shopAny.label': 'Any shop',

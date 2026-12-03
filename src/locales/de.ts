@@ -127,6 +127,7 @@ const de: Catalog = {
   'switcher.left': { one: '{n} zu kaufen', other: '{n} zu kaufen' },
   'switcher.empty': 'Noch nichts drin',
   'switcher.showMembers': 'Wer ist in {name}',
+  'switcher.others': 'Andere Listen',
 
   'filter.shopHeading': 'Geschäft',
   'filter.shopAny.label': 'Jedes Geschäft',

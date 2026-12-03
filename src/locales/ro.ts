@@ -133,6 +133,7 @@ const ro: Catalog = {
   'switcher.left': { one: '{n} de cumpărat', few: '{n} de cumpărat', other: '{n} de cumpărat' },
   'switcher.empty': 'Nimic aici încă',
   'switcher.showMembers': 'Cine e în {name}',
+  'switcher.others': 'Alte liste',
 
   'filter.shopHeading': 'Magazin',
   'filter.shopAny.label': 'Orice magazin',

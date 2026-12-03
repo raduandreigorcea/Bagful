@@ -49,6 +49,13 @@ const emit = defineEmits<{
 // A panel's width on a wide screen; the members of a held list open beside it, not over it.
 const PANEL_WIDTH = 340
 
+// The full sheet is already about the list you are on: its name, its members and
+// the way into its settings are at the top. Listing it again underneath showed
+// one list twice, so there the switcher offers only the others.
+const switchable = computed(() =>
+  props.mode === 'all' ? props.lists.filter((l) => l.id !== props.listId) : props.lists,
+)
+
 const canAddList = computed(() => props.lists.length < LIST_MEMBERSHIP_CAP)
 // Somebody can own one list at most, so once they do the only thing left to add is a join.
 // The setup screen hides its Create option on the same test.
@@ -141,14 +148,14 @@ function pick(id: string) {
 
     <!-- Which list you are looking at. Shown to everyone, even with one
            list: it is also the way to a second one. -->
-    <h4 v-if="mode === 'all'" class="sheet-body__heading">
-      {{ t('switcher.heading') }}
+    <h4 v-if="mode === 'all' && switchable.length" class="sheet-body__heading">
+      {{ t('switcher.others') }}
     </h4>
     <div
-      v-for="list in lists"
+      v-for="list in switchable"
       :key="list.id"
       class="list-row"
-      :class="{ 'list-row--current': list.id === listId }"
+      :class="{ 'list-row--current': list.id === listId, 'list-row--compact': mode === 'all' }"
       role="none"
     >
       <button
@@ -179,7 +186,7 @@ function pick(id: string) {
         <span class="list-card__side">
           <AppIcon v-if="list.id === listId" class="list-card__check" name="check-bold" />
           <MemberAvatarStack
-            v-if="list.members?.length"
+            v-if="mode === 'lists' && list.members?.length"
             class="list-card__faces"
             :members="list.members"
           />
@@ -391,6 +398,23 @@ function pick(id: string) {
   stroke: currentColor;
   stroke-width: 2;
   fill: none;
+}
+
+.list-row--compact .list-card {
+  min-height: 56px;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.list-row--compact .list-card__tile {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  font-size: 1.15rem;
+}
+
+.list-row--compact .list-card__side {
+  display: none;
 }
 
 .list-card__tile {

@@ -264,7 +264,7 @@ describe('the list sheet', () => {
   })
 
   it('does not report picking the list you are already on as a switch', async () => {
-    const wrapper = mountSheet()
+    const wrapper = mountSheet({ mode: 'lists' })
     await wrapper.find('[role="menuitemradio"]').trigger('click')
     expect(wrapper.emitted('switch-list')).toBeUndefined()
     expect(wrapper.emitted('close')).toHaveLength(1)
