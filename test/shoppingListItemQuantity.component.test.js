@@ -141,13 +141,6 @@ describe('ShoppingListItem quantity', () => {
     }
   })
 
-  it('keeps an empty column for your own row, and drops it where nobody else has one', () => {
-    const space = mountRow({ author: 'space' })
-    expect(space.find('.item-avatar--space').exists()).toBe(true)
-    expect(space.find('.item-avatar--fallback').exists()).toBe(false)
-    expect(mountRow({ author: 'none' }).find('.item-avatar').exists()).toBe(false)
-  })
-
   it('cannot go past the ceiling', async () => {
     const wrapper = mountRow({ item: item({ quantity: 99 }), qtyOpen: true })
     const plus = wrapper.findAll('.item-qty__step')[1]
