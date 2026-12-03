@@ -69,6 +69,15 @@ describe('the list switcher cards', () => {
     expect(mountSheet({ mode: 'lists' }).find('.members-card').exists()).toBe(false)
   })
 
+  it('shows the members from a button too, without switching', async () => {
+    const wrapper = mountSheet()
+    const button = wrapper.findAll('.list-people')[1]
+    expect(button.attributes('aria-label')).toBe('Who is in Party')
+    await button.trigger('click')
+    expect(wrapper.find('.members-card').exists()).toBe(true)
+    expect(wrapper.emitted('switch-list')).toBeUndefined()
+  })
+
   describe('held on a card', () => {
     afterEach(() => vi.useRealTimers())
 

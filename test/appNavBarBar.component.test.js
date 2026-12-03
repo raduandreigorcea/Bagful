@@ -115,34 +115,27 @@ describe('the list header', () => {
     const bar = wrapper.find('[role="progressbar"]')
     expect(bar.attributes('aria-valuenow')).toBe('10')
     expect(bar.attributes('aria-valuemax')).toBe('13')
-    // The fill goes by quantity; the words above it still count rows left.
+    // The fill goes by quantity; the words above it count rows.
     expect(wrapper.find('.list-progress__fill').attributes('style')).toContain('width: 77%')
-    expect(wrapper.find('.list-progress__label').text()).toBe('3 items')
+    expect(wrapper.find('.list-progress__label').text()).toBe('1 of 4 in cart')
   })
 
-  // What is left, over the bar that shows it going; rows, not units.
-  it('says how many products are left above the bar', () => {
+  // How much of the trip is in the cart, over the bar that shows it; rows, not units.
+  it('says how many products are in the cart above the bar', () => {
     const label = (props) => mountBar(props).find('.list-progress__label').text()
-    expect(label({ totalCount: 5, checkedCount: 3 })).toBe('2 items')
-    expect(label({ totalCount: 5, checkedCount: 4 })).toBe('1 item')
+    expect(label({ totalCount: 5, checkedCount: 0 })).toBe('0 of 5 in cart')
+    expect(label({ totalCount: 5, checkedCount: 3 })).toBe('3 of 5 in cart')
 
     const done = mountBar({ totalCount: 5, checkedCount: 5 })
     expect(done.find('.list-progress__label').text()).toBe("Everything's in the cart")
     expect(done.find('.list-progress--done').exists()).toBe(true)
   })
 
-  // Romanian has three plural forms and "de" from 20 up; the boundary is what
-  // a naive ternary gets wrong.
-  it('uses all three Romanian forms, including the 20 boundary', async () => {
+  it('says it in the language of the app', async () => {
     await setLocale('ro')
     try {
-      const label = (left) =>
-        mountBar({ totalCount: left + 1, checkedCount: 1 }).find('.list-progress__label').text()
-      expect(label(1)).toBe('1 produs')
-      expect(label(2)).toBe('2 produse')
-      expect(label(19)).toBe('19 produse')
-      expect(label(20)).toBe('20 de produse')
-      expect(label(101)).toBe('101 produse')
+      const label = mountBar({ totalCount: 5, checkedCount: 3 }).find('.list-progress__label')
+      expect(label.text()).toBe('3 din 5 în coș')
     } finally {
       await setLocale('en')
     }

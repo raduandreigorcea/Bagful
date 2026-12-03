@@ -35,6 +35,9 @@ const props = defineProps({
   },
   // Author avatar/name, resolved live from the list roster by item.added_by —
   // the row itself no longer carries a copied name/photo.
+  // 'face' draws who added the row; 'space' keeps that column empty so the
+  // counts stay in one line beside rows that have a face; 'none' drops it.
+  author: { type: String as PropType<'face' | 'space' | 'none'>, default: 'face' },
   avatarUrl: {
     type: String,
     default: null,
@@ -91,7 +94,7 @@ const avatarLabel = computed(() => props.avatarName || t('common.memberFallback'
 // label nobody can see on screen is exactly where a half-translated sentence
 // would survive unnoticed.
 const toggleLabel = computed(() => {
-  const params = { name: props.item.name, n: qty.value }
+  const params = { name: props.item.name.replace(/\.+$/, ''), n: qty.value }
   if (qty.value > 1) {
     return props.item.checked
       ? t('item.swipeLabelUncheckQty', params)
@@ -182,6 +185,25 @@ watch(
 // arrive from another member's device via realtime -- and there is no direction
 // in that, only a new number.
 const qtyDirection = ref<'up' | 'down'>('up')
+
+// At a count of one the minus becomes a bin, so a row can be removed by somebody
+// who never finds the swipe. The delete has the same Undo behind it. It ignores
+// presses for a moment after counting down, so hammering minus to get back to one
+// does not carry on into removing the row.
+const REMOVE_GUARD_MS = 600
+let steppedDownAt = 0
+
+function stepDown() {
+  if (qty.value > 1) {
+    steppedDownAt = Date.now()
+    step(-1)
+    return
+  }
+  armQtyIdle()
+  if (props.draining || Date.now() - steppedDownAt < REMOVE_GUARD_MS) return
+  emit('close-quantity')
+  emit('delete', props.item)
+}
 
 function step(delta: number) {
   armQtyIdle()
@@ -445,7 +467,9 @@ function settle() {
                carries no retailers of its own -- it is a row in the app's
                database and knows nothing about the catalog -- so the parent
                looks them up for the whole list at once and passes them down. -->
-          <ShopBadges :shops="shops" />
+          <!-- One mark alone on its line gets the name too: with no maker beside
+               it there is nothing to confuse it with, and a bare disc was a puzzle. -->
+          <ShopBadges :shops="shops" :labelled="!item.maker && shops.length === 1" />
         </span>
         </span>
       </button>
@@ -479,14 +503,14 @@ function settle() {
         <button
           type="button"
           class="item-qty__step"
-          :disabled="qty <= 1"
+          :class="{ 'item-qty__step--remove': qty <= 1 }"
           :tabindex="qtyOpen ? 0 : -1"
           :aria-hidden="qtyOpen ? undefined : 'true'"
-          :aria-label="t('item.oneFewer')"
+          :aria-label="qty <= 1 ? t('item.removeNamed', { name: item.name }) : t('item.oneFewer')"
           @keydown.stop
-          @click.stop="step(-1)"
+          @click.stop="stepDown"
         >
-          <AppIcon class="item-qty__glyph" name="minus" />
+          <AppIcon class="item-qty__glyph" :name="qty <= 1 ? 'trash-2' : 'minus'" />
         </button>
 
         <!-- Press to open, press again to close. Paired with the idle timeout
@@ -537,8 +561,14 @@ function settle() {
            Not draggable: a mouse drags an <img> as an image, and the browser's
            drag-and-drop then cancels the pointer, so a swipe that started on the
            photo snapped back instead of ticking or removing the row. -->
+      <span
+        v-if="author === 'space'"
+        class="item-avatar item-avatar--space"
+        aria-hidden="true"
+        @click="onToggleClick"
+      ></span>
       <img
-        v-if="avatarUrl"
+        v-else-if="author === 'face' && avatarUrl"
         :src="avatarUrl"
         :alt="t('common.avatarAlt', { name: avatarLabel })"
         class="item-avatar"
@@ -546,7 +576,7 @@ function settle() {
         @click="onToggleClick"
       />
       <span
-        v-else
+        v-else-if="author === 'face'"
         class="item-avatar item-avatar--fallback"
         :title="avatarLabel"
         @click="onToggleClick"
@@ -669,7 +699,7 @@ function settle() {
 
 .item-action--armed .item-action__icon {
   transform: scale(1.18);
-  transition: transform var(--transition-fast) cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform var(--transition-fast) var(--ease-rise);
 }
 
 .item-action__label {
@@ -886,6 +916,10 @@ function settle() {
   border: var(--border-width-thin) solid var(--border-main);
 }
 
+.item-avatar--space {
+  border-color: transparent;
+}
+
 .item-avatar--fallback {
   display: inline-flex;
   align-items: center;
@@ -922,6 +956,12 @@ function settle() {
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
+}
+
+.item-sub :deep(.shop-badges__name) {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
 }
 
 .item-maker {
@@ -1033,7 +1073,23 @@ function settle() {
 }
 
 .item-qty--one:not(.item-qty--open) .item-qty__face {
-  color: var(--text-disabled);
+  color: var(--text-secondary);
+}
+
+/* The closed badge is 24px to look at and 44px to hit. Only closed: open, the
+   minus and plus sit where this would reach. */
+.item-qty:not(.item-qty--open) .item-qty__face:not(:disabled) {
+  position: relative;
+}
+
+.item-qty:not(.item-qty--open) .item-qty__face:not(:disabled)::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 
 /* Checked: still the count, no longer a control. No extra dimming -- the whole
@@ -1205,6 +1261,10 @@ function settle() {
 
 .item-qty--open .item-qty__step:hover:not(:disabled) {
   background: color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.item-qty__step--remove {
+  color: var(--danger-text);
 }
 
 .item-qty__step:disabled {

@@ -337,10 +337,8 @@ watch(
 }
 
 .report-dialog__icon-bg {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  width: 24px;
+  height: 24px;
   color: var(--color-primary);
   display: flex;
   align-items: center;
@@ -405,9 +403,7 @@ watch(
   margin-left: 0.35rem;
   font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
 }
 
 /* ─── The kind of report ─────────────────────────────────────────────────── */
@@ -520,9 +516,7 @@ watch(
   margin: 0 0 0.3rem;
   font-size: var(--text-2xs);
   font-weight: var(--weight-extrabold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
 }
 
 .report-attached ul {

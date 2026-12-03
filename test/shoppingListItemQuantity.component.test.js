@@ -110,13 +110,42 @@ describe('ShoppingListItem quantity', () => {
     ])
   })
 
-  it('cannot go below one', async () => {
+  it('offers removal instead of a count below one', async () => {
     const wrapper = mountRow({ item: item({ quantity: 1 }), qtyOpen: true })
     const minus = wrapper.findAll('.item-qty__step')[0]
 
-    expect(minus.attributes('disabled')).toBeDefined()
+    expect(minus.attributes('aria-label')).toBe('Remove Milk')
     await minus.trigger('click')
     expect(wrapper.emitted('set-quantity')).toBeUndefined()
+    expect(wrapper.emitted('delete')).toHaveLength(1)
+    expect(wrapper.emitted('toggle')).toBeUndefined()
+  })
+
+  // Hammering minus to get back to one must not carry on into removing the row.
+  it('ignores a removing press right after counting down', async () => {
+    vi.useFakeTimers()
+    try {
+      const wrapper = mountRow({ item: item({ quantity: 2 }), qtyOpen: true })
+      const minus = () => wrapper.findAll('.item-qty__step')[0]
+
+      await minus().trigger('click')
+      await wrapper.setProps({ item: item({ quantity: 1 }) })
+      await minus().trigger('click')
+      expect(wrapper.emitted('delete')).toBeUndefined()
+
+      vi.advanceTimersByTime(600)
+      await minus().trigger('click')
+      expect(wrapper.emitted('delete')).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps an empty column for your own row, and drops it where nobody else has one', () => {
+    const space = mountRow({ author: 'space' })
+    expect(space.find('.item-avatar--space').exists()).toBe(true)
+    expect(space.find('.item-avatar--fallback').exists()).toBe(false)
+    expect(mountRow({ author: 'none' }).find('.item-avatar').exists()).toBe(false)
   })
 
   it('cannot go past the ceiling', async () => {

@@ -77,3 +77,5 @@ bots/.auth/
 #   git clone https://github.com/raduandreigorcea/Bagful-catalog.git catalog
 /admin/
 /catalog/
+# Impeccable's per-machine hook state; .impeccable/config.json is shared.
+.impeccable/hook.cache.json

@@ -49,7 +49,6 @@ const es: Catalog = {
   'setup.join.codePlaceholder': 'p. ej. AB3K7XYZ',
 
   'settings.title': 'Ajustes de la app',
-  'settings.subtitle': 'Cómo se ve y se comporta Bagful en este dispositivo',
   'settings.close': 'Cerrar los ajustes de la app',
   'settings.appearance': 'Apariencia',
   'settings.theme.light': 'Claro',
@@ -119,14 +118,15 @@ const es: Catalog = {
   'item.remove': 'Quitar',
   'item.oneFewer': 'Uno menos',
   'item.oneMore': 'Uno más',
+  'item.removeNamed': 'Quitar {name}',
   'item.quantity': 'Cantidad {n}',
   'item.quantityDone': 'Cantidad {n}. Listo',
   'item.quantityChange': 'Cantidad {n}. Cambiar',
 
   'switcher.heading': 'Tus listas',
-  'switcher.hint': 'Toca para cambiar, mantén para ver los miembros',
   'switcher.left': { one: '{n} por comprar', other: '{n} por comprar' },
   'switcher.empty': 'Todavía no hay nada',
+  'switcher.showMembers': 'Quién está en {name}',
 
   'filter.shopHeading': 'Tienda',
   'filter.shopAny.label': 'Cualquier tienda',
@@ -185,7 +185,6 @@ const es: Catalog = {
 
 
   'account.title': 'Ajustes de la cuenta',
-  'account.subtitle': 'Tu perfil, los ajustes y cerrar sesión',
   'account.close': 'Cerrar la ventana de la cuenta',
   'account.editProfile': 'Edita tu perfil: nombre, foto, eliminar cuenta',
   'account.noEmail': 'No hay correo disponible',
@@ -291,7 +290,6 @@ const es: Catalog = {
 
   'history.buttonLabel': 'Historial de compras',
   'history.title': 'Historial de compras',
-  'history.subtitle': 'Tus compras recientes',
   'history.close': 'Cerrar el historial',
   'history.empty': 'Aún no hay compras. Los artículos que finalices aparecerán aquí.',
   'history.you': 'Tú',
@@ -553,6 +551,7 @@ const es: Catalog = {
   'nav.switchLabel': 'Tus listas',
   'topbar.listSettings': 'Ajustes de {name}',
   'header.progressLabel': 'Cuánto de la lista está en el carrito',
+  'header.progressCount': '{done} de {total} en carrito',
 }
 
 export default es

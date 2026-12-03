@@ -63,7 +63,7 @@
   color-scheme: light;
 
   /* Brand */
-  --color-primary: #4d8c65;         /* The main green */
+  --color-primary: #437a57;         /* The main green, 5:1 under white type */
   --color-primary-bg: #f0f4f1;      /* Light green for backgrounds/badges */
   --color-primary-text: #065f46;    /* Dark green for text in badges */
   /* A brand surface carrying white text: the list screen's header. In light
@@ -72,7 +72,7 @@
      is too light under white type, so it re-points this one a step down. */
   --color-primary-strong: var(--color-primary);
   --color-on-strong: #ffffff;
-  --color-on-strong-muted: rgba(255, 255, 255, 0.85);
+  --color-on-strong-muted: rgba(255, 255, 255, 0.95);
   /* A control sitting on the green: a white wash, stepped for hover and press. */
   --color-on-strong-fill: rgba(255, 255, 255, 0.16);
   --color-on-strong-fill-strong: rgba(255, 255, 255, 0.26);

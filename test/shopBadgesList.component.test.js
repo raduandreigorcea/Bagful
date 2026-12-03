@@ -34,7 +34,9 @@ function mountList(shopMap = new Map()) {
   })
 }
 
-const badges = (wrapper) => wrapper.findAll('.shop-badge__name').map((s) => s.text())
+// The name is announced from inside the disc, or written beside a lone one.
+const badges = (wrapper) =>
+  wrapper.findAll('.shop-badge__name, .shop-badges__name').map((s) => s.text())
 
 describe('shop logos on the shopping list', () => {
   it('shows the shops for a row the catalog knows', () => {
@@ -56,6 +58,15 @@ describe('shop logos on the shopping list', () => {
     // name+maker would silently never match those rows.
     const map = new Map([[productKey('Ceva scris de mana', null), ['carrefour']]])
     expect(badges(mountList(map))).toEqual(['Carrefour'])
+  })
+
+  it('writes the name beside a lone mark, but never next to a maker', () => {
+    const map = new Map([
+      [productKey('Ceva scris de mana', null), ['carrefour']],
+      [productKey('Lapte Zuzu 1L', 'Zuzu'), ['lidl']],
+    ])
+    const written = mountList(map).findAll('.shop-badges__name').map((s) => s.text())
+    expect(written).toEqual(['Carrefour'])
   })
 
   it('prefers the exact name and maker over the name alone', () => {

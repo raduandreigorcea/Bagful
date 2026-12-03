@@ -60,7 +60,6 @@ const resolvedDisplayName = computed(() => props.displayName || t('account.fallb
             </div>
             <div>
               <h3 id="account-modal-title">{{ t('account.title') }}</h3>
-              <p class="account-dialog__subtitle">{{ t('account.subtitle') }}</p>
             </div>
           </div>
           <ModalCloseButton :aria-label="t('account.close')" @click="emit('close')" />
@@ -187,10 +186,8 @@ const resolvedDisplayName = computed(() => props.displayName || t('account.fallb
 }
 
 .account-dialog__icon-bg {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  width: 24px;
+  height: 24px;
   color: var(--color-primary);
   display: flex;
   align-items: center;
@@ -220,13 +217,6 @@ const resolvedDisplayName = computed(() => props.displayName || t('account.fallb
   font-weight: var(--weight-extrabold);
   letter-spacing: -0.02em;
   color: var(--text-primary);
-}
-
-.account-dialog__subtitle {
-  margin: 0.1rem 0 0;
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  font-weight: var(--weight-medium);
 }
 
 .account-dialog__body {

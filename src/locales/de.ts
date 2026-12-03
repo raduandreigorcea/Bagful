@@ -49,7 +49,6 @@ const de: Catalog = {
   'setup.join.codePlaceholder': 'z. B. AB3K7XYZ',
 
   'settings.title': 'App-Einstellungen',
-  'settings.subtitle': 'Wie Bagful auf diesem Gerät aussieht und sich verhält',
   'settings.close': 'App-Einstellungen schließen',
   'settings.appearance': 'Darstellung',
   'settings.theme.light': 'Hell',
@@ -119,14 +118,15 @@ const de: Catalog = {
   'item.remove': 'Entfernen',
   'item.oneFewer': 'Einer weniger',
   'item.oneMore': 'Einer mehr',
+  'item.removeNamed': '{name} entfernen',
   'item.quantity': 'Menge {n}',
   'item.quantityDone': 'Menge {n}. Fertig',
   'item.quantityChange': 'Menge {n}. Ändern',
 
   'switcher.heading': 'Deine Listen',
-  'switcher.hint': 'Tippen zum Wechseln, halten für Mitglieder',
   'switcher.left': { one: '{n} zu kaufen', other: '{n} zu kaufen' },
   'switcher.empty': 'Noch nichts drin',
+  'switcher.showMembers': 'Wer ist in {name}',
 
   'filter.shopHeading': 'Geschäft',
   'filter.shopAny.label': 'Jedes Geschäft',
@@ -185,7 +185,6 @@ const de: Catalog = {
 
 
   'account.title': 'Kontoeinstellungen',
-  'account.subtitle': 'Dein Profil, Einstellungen und Abmelden',
   'account.close': 'Kontofenster schließen',
   'account.editProfile': 'Profil bearbeiten: Name, Foto, Konto löschen',
   'account.noEmail': 'Keine E-Mail vorhanden',
@@ -294,7 +293,6 @@ const de: Catalog = {
 
   'history.buttonLabel': 'Kaufverlauf',
   'history.title': 'Einkaufsverlauf',
-  'history.subtitle': 'Deine letzten Einkäufe',
   'history.close': 'Verlauf schließen',
   'history.empty': 'Noch keine Einkäufe. Abgeschlossene Artikel erscheinen hier.',
   'history.you': 'Du',
@@ -558,6 +556,7 @@ const de: Catalog = {
   'nav.switchLabel': 'Deine Listen',
   'topbar.listSettings': 'Einstellungen für {name}',
   'header.progressLabel': 'Wie viel von der Liste im Wagen ist',
+  'header.progressCount': '{done} von {total} im Wagen',
 }
 
 export default de

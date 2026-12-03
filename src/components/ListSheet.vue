@@ -116,7 +116,7 @@ function pick(id: string) {
     :width="`${PANEL_WIDTH}px`"
     :label="mode === 'lists' ? t('switcher.heading') : listName || t('account.listFallback')"
     :heading="mode === 'lists' ? t('switcher.heading') : listName || t('account.listFallback')"
-    :hint="mode === 'lists' ? t('switcher.hint') : tn('account.memberCount', members.length)"
+    :hint="mode === 'lists' ? '' : tn('account.memberCount', members.length)"
     icon-name="menu-bold"
     @update:model-value="(v: boolean) => !v && emit('close')"
   >
@@ -144,42 +144,52 @@ function pick(id: string) {
     <h4 v-if="mode === 'all'" class="sheet-body__heading">
       {{ t('switcher.heading') }}
     </h4>
-    <button
-      v-for="list in lists"
-      :key="list.id"
-      type="button"
-      class="list-card"
-      :class="{ 'list-card--current': list.id === listId }"
-      role="menuitemradio"
-      :aria-checked="list.id === listId"
-      @click="pick(list.id)"
-      @pointerdown="startHold(list.id)"
-      @pointerup="cancelHold"
-      @pointerleave="cancelHold"
-      @pointercancel="cancelHold"
-      @contextmenu.prevent
-    >
-      <span class="list-card__tile" aria-hidden="true">
-        <ListIcon :value="list.emoji ?? ''" />
-      </span>
-      <span class="list-card__body">
-        <span class="list-card__name">{{ list.name || t('account.listFallback') }}</span>
-        <span class="list-card__meta" :class="{ 'list-card__meta--done': isDone(list) }">
-          {{ progressText(list) }}
+    <div v-for="list in lists" :key="list.id" class="list-row" role="none">
+      <button
+        type="button"
+        class="list-card"
+        :class="{ 'list-card--current': list.id === listId }"
+        role="menuitemradio"
+        :aria-checked="list.id === listId"
+        @click="pick(list.id)"
+        @pointerdown="startHold(list.id)"
+        @pointerup="cancelHold"
+        @pointerleave="cancelHold"
+        @pointercancel="cancelHold"
+        @contextmenu.prevent
+      >
+        <span class="list-card__tile" aria-hidden="true">
+          <ListIcon :value="list.emoji ?? ''" />
         </span>
-        <span v-if="list.total" class="list-card__bar" aria-hidden="true">
-          <span class="list-card__fill" :style="{ width: `${percentOf(list)}%` }"></span>
+        <span class="list-card__body">
+          <span class="list-card__name">{{ list.name || t('account.listFallback') }}</span>
+          <span class="list-card__meta" :class="{ 'list-card__meta--done': isDone(list) }">
+            {{ progressText(list) }}
+          </span>
+          <span v-if="list.total" class="list-card__bar" aria-hidden="true">
+            <span class="list-card__fill" :style="{ width: `${percentOf(list)}%` }"></span>
+          </span>
         </span>
-      </span>
-      <span class="list-card__side">
-        <AppIcon v-if="list.id === listId" class="list-card__check" name="check-bold" />
-        <MemberAvatarStack
-          v-if="list.members?.length"
-          class="list-card__faces"
-          :members="list.members"
-        />
-      </span>
-    </button>
+        <span class="list-card__side">
+          <AppIcon v-if="list.id === listId" class="list-card__check" name="check-bold" />
+          <MemberAvatarStack
+            v-if="list.members?.length"
+            class="list-card__faces"
+            :members="list.members"
+          />
+        </span>
+      </button>
+      <!-- Holding the card does this too; this is the way that can be seen. -->
+      <button
+        type="button"
+        class="list-people"
+        role="menuitem"
+        :aria-label="t('switcher.showMembers', { name: list.name || t('account.listFallback') })"
+        @click="peekId = list.id"
+      >
+        <AppIcon class="list-people__icon" name="users-round" />
+      </button>
+    </div>
     <button
       v-if="canAddList"
       type="button"
@@ -228,10 +238,8 @@ function pick(id: string) {
 .sheet-body__heading {
   margin: 0.5rem 0 0.1rem;
   padding-left: 0.1rem;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-secondary);
 }
 
@@ -287,8 +295,48 @@ function pick(id: string) {
   margin-top: 0.35rem;
 }
 
-.list-card {
+.list-row {
+  display: flex;
+  gap: 0.35rem;
   margin-top: 0.35rem;
+}
+
+.list-people {
+  flex-shrink: 0;
+  width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: var(--border-width-thin) solid var(--border-main);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.list-people:hover {
+  background: var(--bg-hover);
+  color: var(--color-primary);
+}
+
+.list-people__icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+}
+
+.list-people__icon :deep(svg) {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+.list-card {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);

@@ -518,7 +518,9 @@ async function saveItemLimit() {
   font-size: var(--text-lg);
   background: var(--bg-surface);
   color: var(--text-primary);
-  transition: all var(--transition-base) ease;
+  transition-property: background, border-color, color, box-shadow, opacity, transform, scale;
+  transition-duration: var(--transition-base);
+  transition-timing-function: ease;
 }
 
 .panel-input:focus {
@@ -563,7 +565,9 @@ async function saveItemLimit() {
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   cursor: pointer;
-  transition: all var(--transition-base) ease;
+  transition-property: background, border-color, color, box-shadow, opacity, transform, scale;
+  transition-duration: var(--transition-base);
+  transition-timing-function: ease;
   display: flex;
   align-items: center;
   justify-content: center;

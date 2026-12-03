@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-03T17:03:33.275Z",
+        "reason": "Assistant triage: established app typeface, self-hosted in public/fonts with the rationale commented in src/style.css; a refinement pass keeps the incumbent identity"
+      }
+    ]
+  }
+}

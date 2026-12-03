@@ -176,7 +176,9 @@ watch(
   border-radius: var(--radius-sm);
   padding: 0.42rem 0.2rem;
   cursor: pointer;
-  transition: all var(--transition-fast) ease;
+  transition-property: background, border-color, color, box-shadow, opacity, transform, scale;
+  transition-duration: var(--transition-fast);
+  transition-timing-function: ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;

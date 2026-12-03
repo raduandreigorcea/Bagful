@@ -51,6 +51,8 @@ const props = defineProps({
     type: Map as PropType<Map<string, ListMemberProfile>>,
     default: () => new Map(),
   },
+  // Who is looking, so their own rows can go without a face.
+  currentUserId: { type: String, default: '' },
   // Rows another member just added, for a brief highlight as they arrive.
   freshIds: { type: Object as PropType<ReadonlySet<string>>, default: () => new Set() },
   loading: { type: Boolean, default: false },
@@ -188,6 +190,17 @@ const shopCounts = computed(() => {
 // Everything each row needs, worked out once per render instead of per row
 // inside the v-for. The drain lookups were the reason: indexOf() per row over
 // the draining list is quadratic in the row count.
+// A face marks a row somebody ELSE added; your own face on most of the list said
+// nothing. Where nothing on the list is anyone else's, no row keeps room for one.
+const hasOthersRows = computed(() =>
+  visibleItems.value.some((item) => item.added_by !== props.currentUserId),
+)
+
+function authorFace(item: ShoppingItemRow): 'face' | 'space' | 'none' {
+  if (item.added_by !== props.currentUserId) return 'face'
+  return hasOthersRows.value ? 'space' : 'none'
+}
+
 const rowMeta = computed(() => {
   const drainOrder = new Map(drainingIds.value.map((id, index) => [id, index]))
   const meta = new Map<string, {
@@ -567,6 +580,7 @@ const labelText = computed(() =>
         :item="entry.item"
         :avatar-url="rowMeta.get(entry.item.id)?.avatarUrl"
         :avatar-name="rowMeta.get(entry.item.id)?.avatarName ?? ''"
+        :author="authorFace(entry.item)"
         :draining="rowMeta.get(entry.item.id)?.draining ?? false"
         :drain-index="rowMeta.get(entry.item.id)?.drainIndex ?? 0"
         :fresh="freshIds.has(entry.item.id)"
@@ -751,10 +765,8 @@ const labelText = computed(() =>
    rows are what you read. */
 .list-heading {
   padding: var(--space-5) 0.25rem var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-secondary);
 }
 
@@ -955,11 +967,9 @@ const labelText = computed(() =>
 /* Mirrors .list-meta__label: both name what the things under them are. */
 .restart__label {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
 }
 
 .restart__chips {
@@ -1277,7 +1287,7 @@ const labelText = computed(() =>
   width: 100%;
   height: 100%;
   display: block;
-  transition: opacity var(--transition-base) ease, transform var(--transition-slow) cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity var(--transition-base) ease, transform var(--transition-slow) var(--ease-rise);
 }
 
 /* Both assets ship at stroke-width 1, too fine for a 22px knob icon. */

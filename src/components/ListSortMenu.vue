@@ -150,11 +150,9 @@ const isFiltered = computed(() => shop.value !== null)
   margin: 0.35rem 0 0.15rem;
   padding: 0.35rem 1rem 0.15rem;
   border-top: var(--border-width-thin) solid var(--border-light);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
 }
 
 /* The label slot holds a mark and a name here rather than plain text. */
@@ -167,6 +165,13 @@ const isFiltered = computed(() => shop.value !== null)
    filled pill with a border -- one size down, because this sits in a meta line
    rather than the chrome. Bare icons in a row of muted text read as labels;
    this one has to read as something you press. */
+.filter-btn::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+}
+
 .filter-btn {
   position: relative;
   flex-shrink: 0;

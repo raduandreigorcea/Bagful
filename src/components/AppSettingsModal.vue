@@ -241,7 +241,6 @@ watch(
           </div>
           <div>
             <h3 id="app-settings-title">{{ t('settings.title') }}</h3>
-            <p class="app-settings__subtitle">{{ t('settings.subtitle') }}</p>
           </div>
         </div>
         <ModalCloseButton :aria-label="t('settings.close')" @click="emit('close')" />
@@ -456,10 +455,8 @@ watch(
 }
 
 .app-settings__icon-bg {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  width: 24px;
+  height: 24px;
   color: var(--color-primary);
   display: flex;
   align-items: center;
@@ -491,13 +488,6 @@ watch(
   color: var(--text-primary);
 }
 
-.app-settings__subtitle {
-  margin: 0.1rem 0 0;
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  font-weight: var(--weight-medium);
-}
-
 .app-settings__body {
   padding: 0 var(--space-4) var(--space-4);
   display: flex;
@@ -508,10 +498,8 @@ watch(
 
 .app-settings__section-title {
   margin: 0 0 0.4rem 0.15rem;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-secondary);
 }
 
@@ -575,7 +563,9 @@ watch(
   border-radius: var(--radius-sm);
   padding: 0.42rem 0.2rem;
   cursor: pointer;
-  transition: all var(--transition-fast) ease;
+  transition-property: background, border-color, color, box-shadow, opacity, transform, scale;
+  transition-duration: var(--transition-fast);
+  transition-timing-function: ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;

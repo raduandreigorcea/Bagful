@@ -161,7 +161,6 @@ function dayLabel(label: DayLabel) {
             </div>
             <div>
               <h3>{{ t('history.title') }}</h3>
-              <p class="history-modal__subtitle">{{ t('history.subtitle') }}</p>
             </div>
           </div>
           <ModalCloseButton :aria-label="t('history.close')" @click="emit('close')" />
@@ -197,9 +196,10 @@ function dayLabel(label: DayLabel) {
 
           <!-- Error / empty -->
           <p v-else-if="error" class="history-empty">{{ error }}</p>
-          <p v-else-if="!entries.length" class="history-empty">
-            {{ t('history.empty') }}
-          </p>
+          <div v-else-if="!entries.length" class="history-empty history-empty--first">
+            <AppIcon class="history-empty__icon" name="history" />
+            <p>{{ t('history.empty') }}</p>
+          </div>
 
           <template v-else>
           <input
@@ -470,10 +470,8 @@ function dayLabel(label: DayLabel) {
 }
 
 .history-modal__icon-bg {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  width: 24px;
+  height: 24px;
   color: var(--color-primary);
   display: flex;
   align-items: center;
@@ -502,13 +500,6 @@ function dayLabel(label: DayLabel) {
   font-weight: var(--weight-extrabold);
   color: var(--text-primary);
   letter-spacing: -0.02em;
-}
-
-.history-modal__subtitle {
-  margin: 0.1rem 0 0;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  font-weight: var(--weight-medium);
 }
 
 .history-modal__body {
@@ -545,11 +536,9 @@ function dayLabel(label: DayLabel) {
   /* Symmetric padding: this box is what shows while pinned, so equal space
      above and below the text keeps the pinned label centered in its strip. */
   padding: 0.6rem 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
   background: var(--bg-surface);
 }
 
@@ -727,9 +716,46 @@ function dayLabel(label: DayLabel) {
 .history-empty {
   text-align: center;
   font-size: var(--text-base);
-  color: var(--text-disabled);
+  color: var(--text-secondary);
   line-height: 1.5;
   margin: 2.5rem 0;
+}
+
+.history-modal__body:has(.history-empty--first) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.history-empty--first {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-8) var(--space-6);
+}
+
+.history-empty--first p {
+  margin: 0;
+  max-width: 28ch;
+  text-wrap: balance;
+}
+
+.history-empty__icon {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  color: var(--color-primary);
+}
+
+.history-empty__icon :deep(svg) {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 1.5;
 }
 
 /* Modal transitions (mirrors the other modals) */

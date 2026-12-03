@@ -112,7 +112,7 @@ export default defineConfig({
         // reinstall anyway. `lang` and `dir` simply declare what this one is.
         lang: 'en',
         dir: 'ltr',
-        theme_color: '#4d8c65',
+        theme_color: '#437a57',
         background_color: '#f5f5f7',
         display: 'standalone',
         orientation: 'portrait',

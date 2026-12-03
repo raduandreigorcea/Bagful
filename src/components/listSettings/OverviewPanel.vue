@@ -213,7 +213,9 @@ const { copied, copy: copyInviteCode } = useCopyFeedback()
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   cursor: pointer;
-  transition: all var(--transition-base) ease;
+  transition-property: background, border-color, color, box-shadow, opacity, transform, scale;
+  transition-duration: var(--transition-base);
+  transition-timing-function: ease;
 }
 
 .invite-copy-btn:hover {

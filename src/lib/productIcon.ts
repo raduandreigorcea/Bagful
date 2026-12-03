@@ -46,7 +46,7 @@ const ICON_RULES = [
   // ─── Dairy & eggs ──────────────────────────────────────────────────────────
   { icon: 'egg', keywords: ['eier', 'uova', 'oeufs', 'huevos', 'eieren', 'ou', 'oua', 'egg', 'eggs'] },
   { icon: 'yogurt', keywords: ['joghurt', 'yaourt', 'iaurt', 'yogurt', 'yoghurt', 'skyr', 'actimel'] },
-  { icon: 'milk', keywords: ['milch', 'latte', 'lait', 'leche', 'melk', 'lapte de migdale', 'lapte de ovaz', 'lapte de soia', 'lapte de cocos', 'lapte de orez', 'bautura din ovaz', 'bautura din soia', 'bautura din migdale', 'bautura din orez', 'bautura din cocos', 'lapte', 'milk', 'chefir', 'kefir', 'sana', 'lapte batut', 'lapte vegetal', 'bautura vegetala', 'bautura de ovaz', 'bautura de soia', 'bautura de orez', 'bautura de migdale', 'oat drink', 'soy drink', 'rice drink', 'almond drink'] },
+  { icon: 'milk', keywords: ['milch', 'latte', 'lait', 'leche', 'melk', 'lapte uht', 'lapte cu', 'lapte de migdale', 'lapte de ovaz', 'lapte de soia', 'lapte de cocos', 'lapte de orez', 'bautura din ovaz', 'bautura din soia', 'bautura din migdale', 'bautura din orez', 'bautura din cocos', 'lapte', 'milk', 'chefir', 'kefir', 'sana', 'lapte batut', 'lapte vegetal', 'bautura vegetala', 'bautura de ovaz', 'bautura de soia', 'bautura de orez', 'bautura de migdale', 'oat drink', 'soy drink', 'rice drink', 'almond drink'] },
   { icon: 'cheese', keywords: ['kase', 'formaggio', 'fromage', 'queso', 'kaas', 'branza', 'cascaval', 'telemea', 'cheese', 'mozzarella', 'parmezan', 'parmesan', 'gouda', 'cheddar', 'emmental', 'feta', 'ricotta', 'burduf', 'brie', 'camembert', 'urda', 'philadelphia'] },
   { icon: 'butter', keywords: ['burro', 'beurre', 'mantequilla', 'boter', 'unt', 'butter', 'margarina', 'margarine', 'rama'] },
 

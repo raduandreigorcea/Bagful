@@ -1113,7 +1113,7 @@ onBeforeUnmount(stopScene)
   width: 100%;
   height: 100%;
   display: block;
-  transition: opacity var(--transition-base) ease, transform var(--transition-slow) cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity var(--transition-base) ease, transform var(--transition-slow) var(--ease-rise);
 }
 .art-buy__cart :deep(svg),
 .art-buy__check :deep(svg) {
