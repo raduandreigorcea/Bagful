@@ -51,7 +51,6 @@ const ro: Catalog = {
   'setup.join.codePlaceholder': 'ex. AB3K7XYZ',
 
   'settings.title': 'Setările aplicației',
-  'settings.subtitle': 'Cum arată și cum se comportă Bagful pe acest dispozitiv',
   'settings.close': 'Închide setările aplicației',
   'settings.appearance': 'Aspect',
   'settings.theme.light': 'Luminos',
@@ -125,14 +124,16 @@ const ro: Catalog = {
   'item.remove': 'Șterge',
   'item.oneFewer': 'Unul mai puțin',
   'item.oneMore': 'Încă unul',
+  'item.removeNamed': 'Șterge {name}',
   'item.quantity': 'Cantitate {n}',
   'item.quantityDone': 'Cantitate {n}. Gata',
   'item.quantityChange': 'Cantitate {n}. Modifică',
 
   'switcher.heading': 'Listele tale',
-  'switcher.hint': 'Atinge pentru a schimba lista, ține apăsat pentru membri',
   'switcher.left': { one: '{n} de cumpărat', few: '{n} de cumpărat', other: '{n} de cumpărat' },
   'switcher.empty': 'Nimic aici încă',
+  'switcher.showMembers': 'Cine e în {name}',
+  'switcher.others': 'Alte liste',
 
   'filter.shopHeading': 'Magazin',
   'filter.shopAny.label': 'Orice magazin',
@@ -190,7 +191,6 @@ const ro: Catalog = {
 
 
   'account.title': 'Setările contului',
-  'account.subtitle': 'Profilul tău, setările și deconectarea',
   'account.close': 'Închide fereastra contului',
   'account.editProfile': 'Editează-ți profilul: nume, poză, ștergerea contului',
   'account.noEmail': 'Niciun e-mail disponibil',
@@ -297,7 +297,6 @@ const ro: Catalog = {
 
   'history.buttonLabel': 'Istoricul cumpărăturilor',
   'history.title': 'Istoricul cumpărăturilor',
-  'history.subtitle': 'Cumpărăturile tale recente',
   'history.close': 'Închide istoricul',
   'history.empty': 'Încă nu ați făcut cumpărături. Produsele cumpărate vor apărea aici.',
   'history.you': 'Tu',
@@ -503,6 +502,7 @@ const ro: Catalog = {
     'Notificările nu au putut fi activate. Poți încerca din nou din Setările contului.',
   'common.undo': 'Anulează',
   'item.removedToast': 'Ai scos {name}',
+  'item.checkedToast': '{name} e în coș',
   'sort.buttonLabel': 'Ordine și filtru',
   'sort.buttonLabelFiltered': 'Ordine și filtru (filtrat)',
   'sort.heading': 'Ordine',
@@ -555,6 +555,7 @@ const ro: Catalog = {
   'nav.switchLabel': 'Listele tale',
   'topbar.listSettings': 'Setări pentru {name}',
   'header.progressLabel': 'Cât din listă e în coș',
+  'header.progressCount': '{done} din {total} în coș',
 }
 
 export default ro

@@ -79,7 +79,6 @@ export default {
   'setup.join.codePlaceholder': 'e.g. AB3K7XYZ',
 
   'settings.title': 'App settings',
-  'settings.subtitle': 'How Bagful looks and behaves on this device',
   'settings.close': 'Close app settings',
   'settings.appearance': 'Appearance',
   'settings.theme.light': 'Light',
@@ -150,14 +149,16 @@ export default {
   'item.remove': 'Remove',
   'item.oneFewer': 'One fewer',
   'item.oneMore': 'One more',
+  'item.removeNamed': 'Remove {name}',
   'item.quantity': 'Quantity {n}',
   'item.quantityDone': 'Quantity {n}. Done',
   'item.quantityChange': 'Quantity {n}. Change',
 
   'switcher.heading': 'Your lists',
-  'switcher.hint': 'Tap to switch, hold to see who is in it',
   'switcher.left': { one: '{n} to buy', other: '{n} to buy' },
   'switcher.empty': 'Nothing here yet',
+  'switcher.showMembers': 'Who is in {name}',
+  'switcher.others': 'Other lists',
 
   'filter.shopHeading': 'Shop',
   'filter.shopAny.label': 'Any shop',
@@ -214,7 +215,6 @@ export default {
   'topbar.avatarAlt': 'Your avatar',
 
   'account.title': 'Account settings',
-  'account.subtitle': 'Your profile, settings and sign out',
   'account.close': 'Close account modal',
   'account.editProfile': 'Edit your profile: name, photo, delete account',
   'account.noEmail': 'No email available',
@@ -321,7 +321,6 @@ export default {
 
   'history.buttonLabel': 'Purchase history',
   'history.title': 'Checkout history',
-  'history.subtitle': 'Your recent checkouts',
   'history.close': 'Close history',
   'history.empty': 'No checkouts yet. Items you check out will show up here.',
   'history.you': 'You',
@@ -539,6 +538,7 @@ export default {
     'Could not enable notifications. You can try again from Account Settings.',
   'common.undo': 'Undo',
   'item.removedToast': 'Removed {name}',
+  'item.checkedToast': '{name} is in the cart',
   'sort.buttonLabel': 'Sort and filter',
   'sort.buttonLabelFiltered': 'Sort and filter (filtered)',
   'sort.heading': 'Order',
@@ -591,4 +591,5 @@ export default {
   'nav.switchLabel': 'Your lists',
   'topbar.listSettings': '{name} settings',
   'header.progressLabel': 'How much of the list is in the cart',
+  'header.progressCount': '{done} of {total} in cart',
 }

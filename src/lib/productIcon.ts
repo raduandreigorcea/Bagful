@@ -46,7 +46,7 @@ const ICON_RULES = [
   // ─── Dairy & eggs ──────────────────────────────────────────────────────────
   { icon: 'egg', keywords: ['eier', 'uova', 'oeufs', 'huevos', 'eieren', 'ou', 'oua', 'egg', 'eggs'] },
   { icon: 'yogurt', keywords: ['joghurt', 'yaourt', 'iaurt', 'yogurt', 'yoghurt', 'skyr', 'actimel'] },
-  { icon: 'milk', keywords: ['milch', 'latte', 'lait', 'leche', 'melk', 'lapte de migdale', 'lapte de ovaz', 'lapte de soia', 'lapte de cocos', 'lapte de orez', 'bautura din ovaz', 'bautura din soia', 'bautura din migdale', 'bautura din orez', 'bautura din cocos', 'lapte', 'milk', 'chefir', 'kefir', 'sana', 'lapte batut', 'lapte vegetal', 'bautura vegetala', 'bautura de ovaz', 'bautura de soia', 'bautura de orez', 'bautura de migdale', 'oat drink', 'soy drink', 'rice drink', 'almond drink'] },
+  { icon: 'milk', keywords: ['milch', 'latte', 'lait', 'leche', 'melk', 'lapte uht', 'lapte cu', 'lapte de migdale', 'lapte de ovaz', 'lapte de soia', 'lapte de cocos', 'lapte de orez', 'bautura din ovaz', 'bautura din soia', 'bautura din migdale', 'bautura din orez', 'bautura din cocos', 'lapte', 'milk', 'chefir', 'kefir', 'sana', 'lapte batut', 'lapte vegetal', 'bautura vegetala', 'bautura de ovaz', 'bautura de soia', 'bautura de orez', 'bautura de migdale', 'oat drink', 'soy drink', 'rice drink', 'almond drink'] },
   { icon: 'cheese', keywords: ['kase', 'formaggio', 'fromage', 'queso', 'kaas', 'branza', 'cascaval', 'telemea', 'cheese', 'mozzarella', 'parmezan', 'parmesan', 'gouda', 'cheddar', 'emmental', 'feta', 'ricotta', 'burduf', 'brie', 'camembert', 'urda', 'philadelphia'] },
   { icon: 'butter', keywords: ['burro', 'beurre', 'mantequilla', 'boter', 'unt', 'butter', 'margarina', 'margarine', 'rama'] },
 
@@ -65,7 +65,7 @@ const ICON_RULES = [
   { icon: 'ice-cream', keywords: ['inghetata', 'ice cream', 'gelato'] },
 
   // ─── Bakery ────────────────────────────────────────────────────────────────
-  { icon: 'bread', keywords: ['brot', 'pane', 'pain', 'brood', 'paine', 'bread', 'toast', 'painici', 'lipii', 'chifla', 'chifle', 'bun', 'buns', 'franzela', 'lipie', 'tortilla', 'lavash', 'pesmet', 'breadcrumbs'] },
+  { icon: 'bread', keywords: ['brot', 'pane', 'pain', 'brood', 'paine', 'painea', 'bread', 'toast', 'painici', 'lipii', 'chifla', 'chifle', 'bun', 'buns', 'franzela', 'lipie', 'tortilla', 'lavash', 'pesmet', 'breadcrumbs'] },
   { icon: 'baguette', keywords: ['bagheta', 'baguette'] },
   { icon: 'croissant', keywords: ['croissant', 'croisant', 'cornuri', 'cornulete', 'foietaj', 'puff pastry', 'aluat'] },
   { icon: 'pretzel', keywords: ['pretzel', 'covrig', 'covrigi', 'covrigei', 'sticksuri', 'grisine'] },
@@ -262,7 +262,7 @@ const cache = new Map<string, string>()
 // fruit after them only says the flavour. Without this the longer fruit word wins
 // ("capsuni" outruns "gem"). Kept to words that name a product on their own, so
 // phrases like "apa de gura" still resolve by the longest-keyword rule.
-const LEAD_WORDS = new Set(['gem', 'dulceata', 'iaurt', 'inghetata', 'sirop', 'bere', 'vin', 'cafea', 'ceai', 'paine', 'branza', 'cascaval', 'seminte', 'deodorant', 'sampon', 'shampoo', 'cereale', 'chifle', 'cornuri', 'tort', 'chec', 'prajitura'])
+const LEAD_WORDS = new Set(['gem', 'dulceata', 'iaurt', 'inghetata', 'sirop', 'bere', 'vin', 'cafea', 'ceai', 'paine', 'painea', 'branza', 'cascaval', 'seminte', 'deodorant', 'sampon', 'shampoo', 'cereale', 'chifle', 'cornuri', 'tort', 'chec', 'prajitura'])
 
 function firstMatch(haystack: string) {
   for (const matcher of MATCHERS) {

@@ -4,7 +4,7 @@
 // first, and every DB failure mode must either roll back or fold into the
 // surviving row. These flows (insert races, 23505 handling, merge-on-uncheck)
 // are the riskiest code in the app and regress silently without coverage.
-import { dismissToast, triggerToastAction } from '../src/lib/useToast'
+import { dismissToast, triggerToastAction, useToast } from '../src/lib/useToast'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import HomeView from '../src/views/HomeView.vue'
@@ -778,6 +778,47 @@ describe('addItem', () => {
     finishUpdate()
     await flushPromises()
     expect(wrapper.vm.pendingItemWrites.has('srv-1')).toBe(false)
+  })
+})
+
+describe('undoing a tick', () => {
+  // The stack is module state: ticks from earlier tests are still on it.
+  beforeEach(() => dismissToast())
+  afterEach(() => dismissToast())
+
+  it('says what went into the cart and takes it back out on Undo', async () => {
+    const wrapper = await mountHome({ items: [makeItem({ id: 'item-1', name: 'Milk' })] })
+    mocks.db.handlers['shopping_list_items.update'] = () => ({ data: null, error: null })
+
+    wrapper.findComponent(ShoppingList).vm.$emit('toggle', listedItems(wrapper)[0])
+    await flushPromises()
+    expect(useToast().toasts.value.map((t) => t.message)).toEqual(['Milk is in the cart'])
+
+    triggerToastAction()
+    await flushPromises()
+    expect(listedItems(wrapper)[0].checked).toBe(false)
+    expect(useToast().toasts.value).toHaveLength(0)
+  })
+
+  it('keeps one such message, for the latest tick', async () => {
+    const wrapper = await mountHome({
+      items: [makeItem({ id: 'item-1', name: 'Milk' }), makeItem({ id: 'item-2', name: 'Bread' })],
+    })
+    mocks.db.handlers['shopping_list_items.update'] = () => ({ data: null, error: null })
+    for (const id of ['item-1', 'item-2']) {
+      wrapper.findComponent(ShoppingList).vm.$emit('toggle', listedItems(wrapper).find((i) => i.id === id))
+      await flushPromises()
+    }
+    expect(useToast().toasts.value.map((t) => t.message)).toEqual(['Bread is in the cart'])
+  })
+
+  it('takes the message down when the tick is refused', async () => {
+    const wrapper = await mountHome({ items: [makeItem({ id: 'item-1' })] })
+    mocks.db.handlers['shopping_list_items.update'] = () => ({ data: null, error: { message: 'nope' } })
+
+    wrapper.findComponent(ShoppingList).vm.$emit('toggle', listedItems(wrapper)[0])
+    await flushPromises()
+    expect(useToast().toasts.value).toHaveLength(0)
   })
 })
 

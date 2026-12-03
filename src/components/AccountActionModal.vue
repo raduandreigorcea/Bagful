@@ -60,7 +60,6 @@ const resolvedDisplayName = computed(() => props.displayName || t('account.fallb
             </div>
             <div>
               <h3 id="account-modal-title">{{ t('account.title') }}</h3>
-              <p class="account-dialog__subtitle">{{ t('account.subtitle') }}</p>
             </div>
           </div>
           <ModalCloseButton :aria-label="t('account.close')" @click="emit('close')" />
@@ -187,10 +186,8 @@ const resolvedDisplayName = computed(() => props.displayName || t('account.fallb
 }
 
 .account-dialog__icon-bg {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  width: 24px;
+  height: 24px;
   color: var(--color-primary);
   display: flex;
   align-items: center;
@@ -220,13 +217,6 @@ const resolvedDisplayName = computed(() => props.displayName || t('account.fallb
   font-weight: var(--weight-extrabold);
   letter-spacing: -0.02em;
   color: var(--text-primary);
-}
-
-.account-dialog__subtitle {
-  margin: 0.1rem 0 0;
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  font-weight: var(--weight-medium);
 }
 
 .account-dialog__body {
@@ -508,6 +498,21 @@ const resolvedDisplayName = computed(() => props.displayName || t('account.fallb
 
 .modal-fade-leave-active .account-dialog {
   animation: modal-rise-out var(--transition-base) var(--ease-fall) forwards;
+}
+
+/* On the desktop column the menu opens under the avatar that was pressed, the way
+   the list menu opens under the list's name, instead of in the middle of the
+   screen. */
+@media (min-width: 900px) {
+  .account-overlay {
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding-top: calc(var(--header-height) + var(--safe-top) + var(--space-1));
+    padding-right: max(var(--space-4), calc((100% - var(--desktop-column)) / 2));
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @media (max-width: 520px) {

@@ -391,10 +391,8 @@ function onListDeleted() {
 
 .settings-modal__icon-bg {
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
+  width: 24px;
+  height: 24px;
   color: var(--color-primary);
   display: flex;
   align-items: center;
@@ -746,8 +744,6 @@ function onListDeleted() {
 :deep(.panel-section-title) {
   margin: 0;
   font-size: var(--text-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--text-secondary);
   font-weight: var(--weight-bold);
 }
@@ -767,7 +763,9 @@ function onListDeleted() {
   background: var(--bg-surface);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  transition: all var(--transition-base) ease;
+  transition-property: background, border-color, color, box-shadow, opacity, transform, scale;
+  transition-duration: var(--transition-base);
+  transition-timing-function: ease;
 }
 :deep(.card-item:focus-within) {
   border-color: color-mix(in srgb, var(--color-primary) 30%, var(--border-light));
@@ -802,6 +800,6 @@ function onListDeleted() {
   font-weight: var(--weight-bold);
 }
 :deep(.animate-pop) {
-  animation: tickPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: tickPop 0.25s var(--ease-rise) forwards;
 }
 </style>

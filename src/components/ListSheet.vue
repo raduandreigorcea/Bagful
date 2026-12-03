@@ -49,6 +49,13 @@ const emit = defineEmits<{
 // A panel's width on a wide screen; the members of a held list open beside it, not over it.
 const PANEL_WIDTH = 340
 
+// The full sheet is already about the list you are on: its name, its members and
+// the way into its settings are at the top. Listing it again underneath showed
+// one list twice, so there the switcher offers only the others.
+const switchable = computed(() =>
+  props.mode === 'all' ? props.lists.filter((l) => l.id !== props.listId) : props.lists,
+)
+
 const canAddList = computed(() => props.lists.length < LIST_MEMBERSHIP_CAP)
 // Somebody can own one list at most, so once they do the only thing left to add is a join.
 // The setup screen hides its Create option on the same test.
@@ -116,7 +123,7 @@ function pick(id: string) {
     :width="`${PANEL_WIDTH}px`"
     :label="mode === 'lists' ? t('switcher.heading') : listName || t('account.listFallback')"
     :heading="mode === 'lists' ? t('switcher.heading') : listName || t('account.listFallback')"
-    :hint="mode === 'lists' ? t('switcher.hint') : tn('account.memberCount', members.length)"
+    :hint="mode === 'lists' ? '' : tn('account.memberCount', members.length)"
     icon-name="menu-bold"
     @update:model-value="(v: boolean) => !v && emit('close')"
   >
@@ -141,45 +148,61 @@ function pick(id: string) {
 
     <!-- Which list you are looking at. Shown to everyone, even with one
            list: it is also the way to a second one. -->
-    <h4 v-if="mode === 'all'" class="sheet-body__heading">
-      {{ t('switcher.heading') }}
+    <h4 v-if="mode === 'all' && switchable.length" class="sheet-body__heading">
+      {{ t('switcher.others') }}
     </h4>
-    <button
-      v-for="list in lists"
+    <div
+      v-for="list in switchable"
       :key="list.id"
-      type="button"
-      class="list-card"
-      :class="{ 'list-card--current': list.id === listId }"
-      role="menuitemradio"
-      :aria-checked="list.id === listId"
-      @click="pick(list.id)"
-      @pointerdown="startHold(list.id)"
-      @pointerup="cancelHold"
-      @pointerleave="cancelHold"
-      @pointercancel="cancelHold"
-      @contextmenu.prevent
+      class="list-row"
+      :class="{ 'list-row--current': list.id === listId, 'list-row--compact': mode === 'all' }"
+      role="none"
     >
-      <span class="list-card__tile" aria-hidden="true">
-        <ListIcon :value="list.emoji ?? ''" />
-      </span>
-      <span class="list-card__body">
-        <span class="list-card__name">{{ list.name || t('account.listFallback') }}</span>
-        <span class="list-card__meta" :class="{ 'list-card__meta--done': isDone(list) }">
-          {{ progressText(list) }}
+      <button
+        type="button"
+        class="list-card"
+        :class="{ 'list-card--current': list.id === listId }"
+        role="menuitemradio"
+        :aria-checked="list.id === listId"
+        @click="pick(list.id)"
+        @pointerdown="startHold(list.id)"
+        @pointerup="cancelHold"
+        @pointerleave="cancelHold"
+        @pointercancel="cancelHold"
+        @contextmenu.prevent
+      >
+        <span class="list-card__tile" aria-hidden="true">
+          <ListIcon :value="list.emoji ?? ''" />
         </span>
-        <span v-if="list.total" class="list-card__bar" aria-hidden="true">
-          <span class="list-card__fill" :style="{ width: `${percentOf(list)}%` }"></span>
+        <span class="list-card__body">
+          <span class="list-card__name">{{ list.name || t('account.listFallback') }}</span>
+          <span class="list-card__meta" :class="{ 'list-card__meta--done': isDone(list) }">
+            {{ progressText(list) }}
+          </span>
+          <span v-if="list.total" class="list-card__bar" aria-hidden="true">
+            <span class="list-card__fill" :style="{ width: `${percentOf(list)}%` }"></span>
+          </span>
         </span>
-      </span>
-      <span class="list-card__side">
-        <AppIcon v-if="list.id === listId" class="list-card__check" name="check-bold" />
-        <MemberAvatarStack
-          v-if="list.members?.length"
-          class="list-card__faces"
-          :members="list.members"
-        />
-      </span>
-    </button>
+        <span class="list-card__side">
+          <AppIcon v-if="list.id === listId" class="list-card__check" name="check-bold" />
+          <MemberAvatarStack
+            v-if="mode === 'lists' && list.members?.length"
+            class="list-card__faces"
+            :members="list.members"
+          />
+        </span>
+      </button>
+      <!-- Holding the card does this too; this is the way that can be seen. -->
+      <button
+        type="button"
+        class="list-people"
+        role="menuitem"
+        :aria-label="t('switcher.showMembers', { name: list.name || t('account.listFallback') })"
+        @click="peekId = list.id"
+      >
+        <AppIcon class="list-people__icon" name="users-round" />
+      </button>
+    </div>
     <button
       v-if="canAddList"
       type="button"
@@ -228,10 +251,8 @@ function pick(id: string) {
 .sheet-body__heading {
   margin: 0.5rem 0 0.1rem;
   padding-left: 0.1rem;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-secondary);
 }
 
@@ -287,40 +308,113 @@ function pick(id: string) {
   margin-top: 0.35rem;
 }
 
-.list-card {
-  margin-top: 0.35rem;
+/* One box per list, holding its two presses: the card switches, the strip on its
+   right shows who is in it. The border, the corners and the current list's tint
+   belong to the box, so the strip reads as part of that list. */
+.list-row {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 72px;
-  padding: var(--space-3);
+  flex-shrink: 0;
+  margin-top: 0.35rem;
   border: var(--border-width-thin) solid var(--border-main);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.list-row--current {
+  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--bg-surface));
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--bg-surface));
+}
+
+.list-card,
+.list-people {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--transition-fast) var(--ease-standard);
+}
+
+.list-card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 72px;
+  padding: var(--space-3);
   color: var(--text-primary);
   font: inherit;
   text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background var(--transition-fast) var(--ease-standard),
-    border-color var(--transition-fast) var(--ease-standard),
-    scale var(--transition-base) var(--ease-rise);
 }
 
-.list-card:hover {
+.list-people {
+  flex-shrink: 0;
+  width: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-left: var(--border-width-thin) solid var(--border-main);
+  color: var(--text-secondary);
+}
+
+.list-row--current .list-people {
+  border-left-color: color-mix(in srgb, var(--color-primary) 30%, var(--bg-surface));
+}
+
+.list-card:hover,
+.list-people:hover {
   background: var(--bg-hover);
 }
 
-.list-card:active {
-  background: var(--bg-press);
-  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--bg-surface));
+.list-people:hover {
+  color: var(--color-primary);
 }
 
-.list-card--current {
-  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--bg-surface));
-  background: color-mix(in srgb, var(--color-primary) 6%, var(--bg-surface));
+/* Neither half shrinks on its own when pressed: that would pull it away from the
+   other and undo the one box. The fill answers the press. */
+.list-card:active,
+.list-people:active {
+  background: var(--bg-press);
+  scale: none;
+}
+
+/* Inset, since the box clips anything drawn outside it. */
+.list-card:focus-visible,
+.list-people:focus-visible {
+  outline-offset: -2px;
+}
+
+.list-people__icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+}
+
+.list-people__icon :deep(svg) {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+.list-row--compact .list-card {
+  min-height: 56px;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.list-row--compact .list-card__tile {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  font-size: 1.15rem;
+}
+
+.list-row--compact .list-card__side {
+  display: none;
 }
 
 .list-card__tile {
@@ -408,6 +502,7 @@ function pick(id: string) {
 
 @media (prefers-reduced-motion: reduce) {
   .list-card,
+  .list-people,
   .list-card__fill {
     transition: none;
   }

@@ -54,7 +54,7 @@ const AppSettingsModal = defineAsyncComponent(loadAppSettingsModal)
 // Our profile screen, in place of Clerk's: see the note at its top.
 const loadAccountProfileModal = () => import('./AccountProfileModal.vue')
 const AccountProfileModal = defineAsyncComponent(loadAccountProfileModal)
-import { t, tn } from '../lib/i18n'
+import { t } from '../lib/i18n'
 import { IS_NIGHTLY } from '../lib/appChannel'
 
 const props = defineProps({
@@ -359,7 +359,7 @@ const progressDone = computed(() => props.totalCount > 0 && props.checkedCount >
 const progressLabel = computed(() =>
   progressDone.value
     ? t('list.meta.allPicked')
-    : tn('list.meta.itemCount', props.totalCount - props.checkedCount),
+    : t('header.progressCount', { done: props.checkedCount, total: props.totalCount }),
 )
 
 // Bumped when the cart grows, never when it shrinks: the shine means "one more
@@ -560,7 +560,7 @@ const orderedActiveMembers = computed(() =>
         aria-valuemin="0"
         :aria-valuemax="totalUnits"
       >
-        <!-- What is left, centred over the bar that shows it going.
+        <!-- How much is in the cart, centred over the bar that shows it.
              The list's own header used to carry this count; one place
              for it is enough, and here it sits with the progress it
              describes. -->

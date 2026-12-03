@@ -49,7 +49,6 @@ const fr: Catalog = {
   'setup.join.codePlaceholder': 'p. ex. AB3K7XYZ',
 
   'settings.title': 'Réglages de l’app',
-  'settings.subtitle': 'L’apparence et le comportement de Bagful sur cet appareil',
   'settings.close': 'Fermer les réglages de l’app',
   'settings.appearance': 'Apparence',
   'settings.theme.light': 'Clair',
@@ -118,14 +117,16 @@ const fr: Catalog = {
   'item.remove': 'Retirer',
   'item.oneFewer': 'Un de moins',
   'item.oneMore': 'Un de plus',
+  'item.removeNamed': 'Retirer {name}',
   'item.quantity': 'Quantité {n}',
   'item.quantityDone': 'Quantité {n}. Terminé',
   'item.quantityChange': 'Quantité {n}. Modifier',
 
   'switcher.heading': 'Vos listes',
-  'switcher.hint': 'Touchez pour changer, maintenez pour voir les membres',
   'switcher.left': { one: '{n} à acheter', other: '{n} à acheter' },
   'switcher.empty': 'Rien pour le moment',
+  'switcher.showMembers': 'Qui est dans {name}',
+  'switcher.others': 'Autres listes',
 
   'filter.shopHeading': 'Magasin',
   'filter.shopAny.label': 'Tous les magasins',
@@ -183,7 +184,6 @@ const fr: Catalog = {
 
 
   'account.title': 'Réglages du compte',
-  'account.subtitle': 'Votre profil, les réglages et la déconnexion',
   'account.close': 'Fermer la fenêtre du compte',
   'account.editProfile': 'Modifier votre profil : nom, photo, suppression du compte',
   'account.noEmail': 'Aucun e-mail disponible',
@@ -290,7 +290,6 @@ const fr: Catalog = {
 
   'history.buttonLabel': 'Historique des achats',
   'history.title': 'Historique des achats',
-  'history.subtitle': 'Vos achats récents',
   'history.close': 'Fermer l’historique',
   'history.empty': 'Aucun achat pour l’instant. Les articles validés apparaîtront ici.',
   'history.you': 'Vous',
@@ -502,6 +501,7 @@ const fr: Catalog = {
     'Impossible d’activer les notifications. Vous pouvez réessayer depuis les paramètres du compte.',
   'common.undo': 'Annuler',
   'item.removedToast': '{name} retiré',
+  'item.checkedToast': '{name} est dans le panier',
   'sort.buttonLabel': 'Trier et filtrer',
   'sort.buttonLabelFiltered': 'Trier et filtrer (filtré)',
   'sort.heading': 'Ordre',
@@ -554,6 +554,7 @@ const fr: Catalog = {
   'nav.switchLabel': 'Vos listes',
   'topbar.listSettings': 'Paramètres de {name}',
   'header.progressLabel': 'Part de la liste déjà dans le panier',
+  'header.progressCount': '{done} sur {total} au panier',
 }
 
 export default fr

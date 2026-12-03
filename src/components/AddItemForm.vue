@@ -1206,11 +1206,9 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   margin: 0;
   padding: 0.85rem 1rem 0.3rem;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-disabled);
+  color: var(--text-secondary);
 }
 
 /* The shop filter, above the results.

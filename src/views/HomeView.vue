@@ -46,7 +46,7 @@ import { parseQuantity } from '../lib/productSearch'
 import { applyUserLocale, getLocale, t, tn } from '../lib/i18n'
 import { useShopMap } from '../lib/shopBadges'
 import { sumActiveQuantities, sumCheckedQuantities } from '../lib/shoppingList'
-import { showToast } from '../lib/useToast'
+import { dismissToast, showToast } from '../lib/useToast'
 import type { ListSort } from '../lib/listSections'
 
 // Shown once in an account's life, or not at all, so kept out of the list's
@@ -521,6 +521,35 @@ function deleteItem(item: ShoppingItemRow) {
   })
 }
 
+// The whole row is the tick, so a stray tap moves something into the cart. It
+// says so and offers the way back. One such message at a time, and a short one:
+// somebody ticking their way down an aisle must not build a stack of them.
+const CHECK_TOAST_MS = 3000
+let checkToastId = 0
+
+function toggleFromRow(item: ShoppingItemRow) {
+  const checking = !item.checked
+  const written = toggleItem(item)
+  if (checkToastId) dismissToast(checkToastId)
+  checkToastId = 0
+  if (!checking) return
+  const id = showToast({
+    message: t('item.checkedToast', { name: item.name }),
+    actionLabel: t('common.undo'),
+    duration: CHECK_TOAST_MS,
+    // Looked up again: by now the row may have been checked out or removed.
+    onAction: () => {
+      const row = items.value.find((i) => i.id === item.id)
+      if (row?.checked) void toggleItem(row)
+    },
+  })
+  checkToastId = id
+  // A tick the server refused has been rolled back; take the claim down too.
+  void written.then(() => {
+    if (!items.value.find((i) => i.id === item.id)?.checked) dismissToast(id)
+  })
+}
+
 // What was typed, added. "6 ouă" is six eggs (see parseQuantity), and once the
 // row has landed the field empties, ready for the next thing, so Enter does not
 // add the same words again.
@@ -947,6 +976,7 @@ async function reconcileActiveList() {
           v-model:sort="listSort"
           v-model:shop-filter="listShop"
           :member-profiles="memberProfileMap"
+          :current-user-id="effectiveUserId"
           :fresh-ids="freshIds"
           :loading="listLoading"
           :show-empty="showEmptyState"
@@ -954,7 +984,7 @@ async function reconcileActiveList() {
           :suggested-products="restartProducts"
           :suggested-products-loading="restartProductsLoading"
           @add="selectSuggestion"
-          @toggle="toggleItem"
+          @toggle="toggleFromRow"
           @delete="deleteItem"
           @set-quantity="setItemQuantity($event.item, $event.quantity)"
           @checkout="checkout"

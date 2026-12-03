@@ -25,7 +25,7 @@ const props = defineProps({
   // Names the menu for assistive tech. Defaults to the visible heading, so a
   // caller only passes this when the two need to differ.
   label: { type: String, default: '' },
-  // The header, same shape as a modal's: a tinted square holding an icon, the
+  // The header, same shape as a modal's: an icon, the
   // title, and a line saying what the thing is. Drop `heading` and there is no
   // header at all.
   heading: { type: String, default: '' },
@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
 }
 
 /* ─── Header ─────────────────────────────────────────────────────────────────
-   Deliberately the same construction as a modal's header -- tinted square, icon
+   Deliberately the same construction as a modal's header -- icon
    at 22px, title, subtitle, a rule underneath -- because on a phone this panel
    IS a sheet the same width as those modals, and two headers that are nearly
    the same read worse than either one alone. The wide-screen sizes below are
@@ -271,11 +271,9 @@ onBeforeUnmount(() => {
 }
 
 .popover-header__icon-bg {
-  width: 38px;
-  height: 38px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--bg-surface));
   color: var(--color-primary);
   display: flex;
   align-items: center;
@@ -448,8 +446,8 @@ onBeforeUnmount(() => {
   }
 
   .popover-header__icon-bg {
-    width: 30px;
-    height: 30px;
+    width: 20px;
+    height: 20px;
   }
 
   .popover-header__icon {
