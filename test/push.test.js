@@ -24,6 +24,7 @@ import {
   itemLabel,
   localisedContents,
   recipientsFor,
+  pushData,
   routePayload,
   secretMatches,
   summariseCheckout,
@@ -187,6 +188,13 @@ describe('localisedContents', () => {
     const contents = localisedContents((locale) => itemAddedBody('Radu', { name: 'Lapte', quantity: 1 }, locale))
     expect(contents.en).toBe('Radu added Lapte')
     expect(contents.ro).toBe('Radu a adăugat Lapte')
+  })
+})
+
+describe('pushData', () => {
+  it('names the sender and the recipients, without outgrowing what a push may carry', () => {
+    expect(pushData('u_a', ['u_b'])).toEqual({ from: 'u_a', to: ['u_b'] })
+    expect(pushData('u_a', Array.from({ length: 100 }, (_, i) => `u_${i}`)).to).toHaveLength(40)
   })
 })
 

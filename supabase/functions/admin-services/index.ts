@@ -48,6 +48,7 @@ import {
   posthogReplayersQuery,
   posthogVersionsQuery,
   posthogVersionSpreadQuery,
+  shapeVersionSpread,
   shapeVersions,
   shapeReplayers,
   refuseAction,
@@ -145,8 +146,8 @@ async function sentry(view: 'issues' | 'feedback') {
   return view === 'issues' ? rows.map(shapeSentryIssue) : rows.map(shapeSentryFeedback)
 }
 
-async function oneSignal() {
-  const url = oneSignalNotificationsUrl(env('ONESIGNAL_APP_ID')!)
+async function oneSignal(offset?: number) {
+  const url = oneSignalNotificationsUrl(env('ONESIGNAL_APP_ID')!, offset)
   const body = (await getJson('onesignal', url, `Key ${env('ONESIGNAL_REST_API_KEY')}`)) as {
     notifications?: Record<string, unknown>[]
   }
@@ -232,7 +233,7 @@ async function posthogVersions(userIds?: string[]) {
     throw new UpstreamError('posthog', res.status, { path: new URL(posthogQueryUrl()).pathname, detail })
   }
   const raw = await res.json()
-  return shapeVersions(raw)
+  return userIds ? shapeVersions(raw) : shapeVersionSpread(raw)
 }
 
 // Every write, one place. `caller` is the signed-in admin's Clerk id.
@@ -407,7 +408,7 @@ Deno.serve(async (req) => {
         : request.service === 'onesignal'
           ? (request as { view: string }).view === 'subscribers'
             ? await subscribers((request as { userIds: string[] }).userIds)
-            : await oneSignal()
+            : await oneSignal((request as { offset?: number }).offset)
           : request.service === 'posthog'
             ? (request as { view: string }).view === 'versions' || (request as { view: string }).view === 'version-spread'
               ? await posthogVersions((request as { userIds?: string[] }).userIds)
