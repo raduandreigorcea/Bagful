@@ -40,6 +40,7 @@ import {
   actorTokenBody,
   callerId,
   clerkSearchUrl,
+  clerkCountUrl,
   clerkAllUsersUrl,
   CLERK_API,
   corsHeaders,
@@ -343,6 +344,16 @@ async function clerk(request: Extract<ServiceRequest, { service: 'clerk' }>) {
       throw error
     }
   }
+  const week = Date.now() - 7 * 86_400_000
+  const counted = async (url: string) => readClerkCount(await getJson('clerk', url, auth))
+  // Extra figures: if Clerk refuses them, the accounts are still answered.
+  const figures = Promise.all([
+    counted(clerkCountUrl('created_at_after', week)),
+    counted(clerkCountUrl('last_active_at_after', week)),
+  ]).then(
+    ([newWeek, activeWeek]) => ({ newWeek, activeWeek }),
+    () => ({}),
+  )
   const [count, recent] = await Promise.all([
     getJson('clerk', `${CLERK_API}/users/count`, auth),
     getJson('clerk', `${CLERK_API}/users?order_by=-last_sign_in_at&limit=25`, auth),
@@ -350,6 +361,7 @@ async function clerk(request: Extract<ServiceRequest, { service: 'clerk' }>) {
   return {
     total: readClerkCount(count),
     recent: (recent as Record<string, unknown>[]).map(shapeClerkUser),
+    ...(await figures),
   }
 }
 

@@ -9,6 +9,75 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      admin_list_stats: {
+        Row: {
+          items_open: number
+          last_done: string | null
+          list_id: string
+          members: number
+          purchases: number
+        }
+        Insert: {
+          items_open?: number
+          last_done?: string | null
+          list_id: string
+          members?: number
+          purchases?: number
+        }
+        Update: {
+          items_open?: number
+          last_done?: string | null
+          list_id?: string
+          members?: number
+          purchases?: number
+        }
+        Relationships: []
+      }
+      admin_totals: {
+        Row: {
+          counted: Json
+          only_row: boolean
+          refreshed_at: string
+        }
+        Insert: {
+          counted: Json
+          only_row?: boolean
+          refreshed_at: string
+        }
+        Update: {
+          counted?: Json
+          only_row?: boolean
+          refreshed_at?: string
+        }
+        Relationships: []
+      }
+      admin_user_stats: {
+        Row: {
+          first_join: string | null
+          items_added: number
+          last_done: string | null
+          lists: number
+          purchases: number
+          user_id: string
+        }
+        Insert: {
+          first_join?: string | null
+          items_added?: number
+          last_done?: string | null
+          lists?: number
+          purchases?: number
+          user_id: string
+        }
+        Update: {
+          first_join?: string | null
+          items_added?: number
+          last_done?: string | null
+          lists?: number
+          purchases?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_users: {
         Row: {
           granted_at: string
@@ -471,7 +540,7 @@ export type Database = {
       }
       admin_list_detail: { Args: { p_list_id: string }; Returns: Json }
       admin_list_facts: {
-        Args: never
+        Args: { p_ids: string[] }
         Returns: {
           checkouts: number
           created_at: string
@@ -585,6 +654,7 @@ export type Database = {
           window_start: string
         }[]
       }
+      admin_refresh_stats: { Args: never; Returns: undefined }
       admin_restore_list: { Args: { p_id: string }; Returns: undefined }
       admin_revoke: { Args: { p_user_id: string }; Returns: undefined }
       admin_security_events: {
@@ -609,6 +679,8 @@ export type Database = {
           total_count: number
         }[]
       }
+      admin_snapshot_fresh: { Args: never; Returns: boolean }
+      admin_snapshot_wanted: { Args: never; Returns: boolean }
       admin_top_purchases: {
         Args: { p_limit?: number; p_since?: string }
         Returns: {
@@ -620,6 +692,7 @@ export type Database = {
           times: number
         }[]
       }
+      admin_totals_now: { Args: never; Returns: Json }
       admin_unban_user: { Args: { p_user_id: string }; Returns: undefined }
       admin_update_product: {
         Args: {
@@ -633,7 +706,7 @@ export type Database = {
       }
       admin_user_detail: { Args: { p_user_id: string }; Returns: Json }
       admin_user_facts: {
-        Args: never
+        Args: { p_ids: string[] }
         Returns: {
           banned_at: string
           checkouts: number

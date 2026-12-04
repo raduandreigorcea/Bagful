@@ -29,7 +29,7 @@
 -- Runs inside a transaction that is rolled back, so it leaves no data behind.
 
 begin;
-select plan(103);
+select plan(107);
 
 -- ── Seed as the migration/superuser role (bypasses RLS) ──────────────────────
 -- Two lists owned by two different people, plus a third account that is in
@@ -188,14 +188,14 @@ select throws_ok(
 -- The internal helpers are not client-callable either, so the gate cannot be
 -- stepped around by calling the thing it wraps.
 select throws_ok(
-  $$ select * from public.admin_user_facts() $$,
+  $$ select * from public.admin_user_facts(array['plain_one']) $$,
   '42501',
   null,
   'admin_user_facts() is not executable by a client role'
 );
 
 select throws_ok(
-  $$ select * from public.admin_list_facts() $$,
+  $$ select * from public.admin_list_facts(array[]::uuid[]) $$,
   '42501',
   null,
   'admin_list_facts() is not executable by a client role'
@@ -382,7 +382,7 @@ set local request.jwt.claims = '{"sub":"admin_one"}';
 -- internal helper the public RPCs read through, revoked from authenticated.
 reset role;
 select is(
-  (select lists::int from public.admin_user_facts() where user_id = 'plain_one'),
+  (select lists::int from public.admin_user_facts(array['plain_one'])),
   1,
   'before the delete, Pat is counted as being in one list'
 );
@@ -526,8 +526,8 @@ select is(
 -- client may call.
 reset role;
 select is(
-  (select count(*)::int from public.admin_list_facts()
-   where id = '00000000-0000-0000-0000-0000000000e1' and deleted_at is not null),
+  (select count(*)::int from public.admin_list_facts(array['00000000-0000-0000-0000-0000000000e1']::uuid[])
+   where deleted_at is not null),
   1,
   'the one function they all read through carries the fact rather than the filter'
 );
@@ -541,7 +541,7 @@ set local role authenticated;
 -- belonged to. So the count excludes it and the list keeps it, flagged.
 reset role;
 select is(
-  (select lists::int from public.admin_user_facts() where user_id = 'plain_one'),
+  (select lists::int from public.admin_user_facts(array['plain_one'])),
   0,
   'a withdrawn list stops counting towards its members list total'
 );
@@ -909,6 +909,25 @@ select is(
    where kind not like 'admin\_%'),
   0,
   'p_admin_only leaves out every member event'
+);
+
+-- ── the snapshot a large database reads ──────────────────────────────────────
+reset role;
+select ok(not public.admin_snapshot_fresh(), 'a small database counts live');
+
+set local app.admin_snapshot_from = '0';
+select public.admin_refresh_stats();
+select ok(public.admin_snapshot_fresh(), 'past the size, a rebuilt snapshot is used');
+select is(
+  (select counted from public.admin_totals),
+  public.admin_totals_now(),
+  'the snapshot counts what the live path counts'
+);
+select throws_ok(
+  $$ set local role authenticated; select * from public.admin_user_stats $$,
+  '42501',
+  null,
+  'the snapshot is not readable by a client role'
 );
 
 select * from finish();

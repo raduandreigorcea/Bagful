@@ -435,7 +435,11 @@ export function shapeNotification(raw: Raw): PushNotification {
   const text = str(contents.en) ?? Object.values(contents).map(str).find(Boolean) ?? ''
   const data = (raw.data ?? {}) as Record<string, unknown>
   const isId = (value: unknown): value is string => typeof value === 'string' && CLERK_USER_ID.test(value)
-  const to = Array.isArray(data.to) ? data.to.filter(isId) : []
+  // A push sent before it carried its recipients may still say who it was aimed
+  // at, in the aliases OneSignal echoes back. Its sender is only in the text.
+  const aliases = (raw.include_aliases ?? {}) as Record<string, unknown>
+  const aimed = Array.isArray(data.to) ? data.to : aliases.external_id
+  const to = Array.isArray(aimed) ? aimed.filter(isId) : []
   return {
     ...(isId(data.from) ? { from: data.from } : {}),
     ...(to.length ? { to } : {}),
@@ -635,6 +639,11 @@ export function actorTokenBody(userId: string, actor: string): Record<string, un
 // page with offset.
 export function clerkAllUsersUrl(): string {
   return `${CLERK_API}/users?${new URLSearchParams({ limit: '500', order_by: '-created_at' })}`
+}
+
+/** How many accounts passed a date filter, in unix milliseconds. */
+export function clerkCountUrl(filter: 'created_at_after' | 'last_active_at_after', since: number): string {
+  return `${CLERK_API}/users/count?${new URLSearchParams({ [filter]: String(since) })}`
 }
 
 export function clerkSearchUrl(query: string): string {
