@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { OPEN_FOOD_FACTS_NAME, OPEN_FOOD_FACTS_URL } from '../lib/openFoodFacts'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useAuth } from '@clerk/vue'
 import AppButton from './AppButton.vue'
@@ -350,12 +351,9 @@ watch(
        Behind a button is still "somewhere a user can reach"; deleting it is not.
        test/dataAttribution.component.test.js fails if it stops being reachable.
 
-       This USED to be an ODbL licence notice for Open Food Facts and its two
-       sibling projects, which was an obligation rather than a courtesy. The
-       catalog no longer uses any of them -- it is built from what the shops
-       themselves list -- so the obligation is gone and the
-       credit changed with it. It is kept because naming your sources is right,
-       not because a licence now compels it. -->
+       The catalog is built from what the shops themselves list, and naming them
+       is simply right. Open Food Facts is different: its data names an unknown
+       barcode (lib/openFoodFacts) and is ODbL, so that line is an obligation. -->
   <AppModal :open="aboutOpen" overlay-class="about-overlay" transition="modal-fade" @close="aboutOpen = false">
     <div class="about-dialog" role="dialog" aria-modal="true" aria-labelledby="about-dialog-title">
       <ModalCloseButton class="about-dialog__close" :aria-label="t('about.close')" @click="aboutOpen = false" />
@@ -405,6 +403,10 @@ watch(
           >{{ part.text }}</a>
           <template v-else>{{ part.text }}</template>
         </template>{{ t('about.creditEnd') }}
+      </p>
+      <p class="about-barcode-credit">
+        {{ t('about.barcodeCreditLead') }}
+        <a class="settings-note-link" :href="OPEN_FOOD_FACTS_URL" target="_blank" rel="noopener noreferrer">{{ OPEN_FOOD_FACTS_NAME }}</a>{{ t('about.barcodeCreditEnd') }}
       </p>
     </div>
   </AppModal>
@@ -700,7 +702,8 @@ watch(
   line-height: 1.4;
 }
 
-.about-credit {
+.about-credit,
+.about-barcode-credit {
   margin: var(--space-4) 0 0;
   font-size: var(--text-xs);
   line-height: 1.6;

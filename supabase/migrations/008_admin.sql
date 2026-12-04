@@ -647,6 +647,10 @@ do $cron$
 begin
   create extension if not exists pg_cron;
   perform cron.schedule('bagful-admin-stats', '*/10 * * * *', 'select public.admin_refresh_stats()');
+  -- pg_cron logs every run and never trims the log: a week is enough to see
+  -- why a job failed.
+  perform cron.schedule('bagful-cron-log-trim', '23 3 * * *',
+    $trim$ delete from cron.job_run_details where end_time < now() - interval '7 days' $trim$);
 exception when others then
   raise warning 'admin stats not scheduled (%); the dashboard counts live instead.', sqlerrm;
 end

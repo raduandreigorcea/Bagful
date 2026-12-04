@@ -74,6 +74,8 @@ const fr: Catalog = {
     'Impossible de joindre GitHub. Réessayez une fois de retour en ligne.',
   'about.creditLead': 'Données produits de',
   'about.creditEnd': '.',
+  'about.barcodeCreditLead': 'Les codes-barres inconnus sont recherchés sur',
+  'about.barcodeCreditEnd': ' (ODbL).',
 
   'error.genericTitle': 'Une erreur est survenue',
   'error.offline': 'Vous semblez hors ligne. Vérifiez votre connexion et réessayez.',
@@ -157,6 +159,9 @@ const fr: Catalog = {
   'custom.barcodePlaceholder': '8 à 14 chiffres',
   'custom.barcodeNote': 'Enregistré avec le produit, pour que le prochain scan le trouve.',
   'custom.barcodeInvalid': 'Un code-barres compte 8 à 14 chiffres. Videz le champ pour le passer.',
+  'custom.looking': 'Recherche de ce code-barres…',
+  'custom.suggestedLead': 'Rempli depuis',
+  'custom.suggestedEnd': '. Vérifiez que c’est bien votre produit.',
   'custom.submit': 'Ajouter à la liste',
 
   'scanner.pointCamera': 'Pointez la caméra vers un code-barres',

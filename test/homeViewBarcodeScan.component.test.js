@@ -28,6 +28,12 @@ vi.mock('../src/lib/region', async (importOriginal) => ({
   deviceTimeZone: () => mocks.timeZone,
 }))
 
+// The naming dialog asks Open Food Facts about a missed code; never for real here.
+vi.mock('../src/lib/openFoodFacts', async (importOriginal) => ({
+  ...(await importOriginal()),
+  suggestFromOpenFoodFacts: vi.fn(async () => null),
+}))
+
 // Spied so the barcode_scanned event can be asserted; everything else real.
 vi.mock('../src/lib/analytics', async (importOriginal) => ({
   ...(await importOriginal()),

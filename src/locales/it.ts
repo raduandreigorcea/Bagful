@@ -74,6 +74,8 @@ const it: Catalog = {
     'Impossibile contattare GitHub. Riprova quando sei di nuovo online.',
   'about.creditLead': 'Dati sui prodotti da',
   'about.creditEnd': '.',
+  'about.barcodeCreditLead': 'I codici a barre sconosciuti vengono cercati su',
+  'about.barcodeCreditEnd': ' (ODbL).',
 
   'error.genericTitle': 'Qualcosa è andato storto',
   'error.offline': 'Sembra che tu sia offline. Controlla la connessione e riprova.',
@@ -157,6 +159,9 @@ const it: Catalog = {
   'custom.barcodePlaceholder': 'da 8 a 14 cifre',
   'custom.barcodeNote': 'Salvato con il prodotto, così la prossima scansione lo trova.',
   'custom.barcodeInvalid': 'Un codice a barre ha da 8 a 14 cifre. Svuota il campo per saltarlo.',
+  'custom.looking': 'Cerco questo codice a barre…',
+  'custom.suggestedLead': 'Compilato da',
+  'custom.suggestedEnd': '. Controlla che sia il tuo prodotto.',
   'custom.submit': 'Aggiungi alla lista',
 
   'scanner.pointCamera': 'Punta la fotocamera su un codice a barre',
