@@ -40,6 +40,17 @@ describe('the session replay switch', () => {
     expect(replaySwitch(mountModal()).exists()).toBe(true)
   })
 
+  it('says what is shared behind the info button beside it', async () => {
+    analytics.available = true
+    const wrapper = mountModal()
+    expect(wrapper.text()).not.toContain('Sentry')
+
+    await wrapper.find('[aria-label="What gets shared"]').trigger('click')
+
+    expect(wrapper.text()).toContain('Usage statistics')
+    expect(wrapper.text()).toContain('Sentry')
+  })
+
   it('is not offered where analytics sends nothing', () => {
     analytics.available = false
     expect(replaySwitch(mountModal()).exists()).toBe(false)

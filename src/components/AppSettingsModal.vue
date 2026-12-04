@@ -25,6 +25,7 @@ import {
   type ThemeMode,
 } from '../lib/theme'
 import AppIcon from './AppIcon.vue'
+import TelemetryInfoModal from './TelemetryInfoModal.vue'
 import { IS_NIGHTLY, SUPABASE_PROJECT_REF } from '../lib/appChannel'
 import { fetchShopCredits, type ShopCredit } from '../lib/shopBadges'
 import { deviceTimeZone, resolveRegion } from '../lib/region'
@@ -59,6 +60,7 @@ const { userId } = useAuth()
 const appVersion = IS_NIGHTLY ? `${__APP_VERSION__}-nightly` : __APP_VERSION__
 
 const aboutOpen = ref(false)
+const telemetryOpen = ref(false)
 
 // Loaded when About opens, not when settings does: it is one small cached read,
 // and most visits to settings never reach About.
@@ -306,8 +308,18 @@ watch(
         </section>
 
         <section v-if="replayAvailable" class="app-settings__section">
-          <h4 id="app-replay-label" class="app-settings__section-title">{{ t('settings.replay') }}</h4>
-          <p class="app-settings__row-hint">{{ t('settings.replay.hint') }}</p>
+          <div class="app-settings__titled">
+            <h4 id="app-replay-label" class="app-settings__section-title">{{ t('settings.replay') }}</h4>
+            <button
+              class="app-settings__info"
+              type="button"
+              :aria-label="t('telemetry.title')"
+              aria-haspopup="dialog"
+              @click="telemetryOpen = true"
+            >
+              <AppIcon class="app-settings__info-icon" name="info" />
+            </button>
+          </div>
           <div class="segmented segmented--two" role="group" aria-labelledby="app-replay-label">
             <button
               class="segmented__btn"
@@ -411,6 +423,8 @@ watch(
     </div>
   </AppModal>
 
+  <TelemetryInfoModal :open="telemetryOpen" @close="telemetryOpen = false" />
+
   <ErrorModal :title="t('settings.notifications')" :message="notificationHint" @dismiss="notificationHint = ''" />
 </template>
 
@@ -503,6 +517,43 @@ watch(
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   color: var(--text-secondary);
+}
+
+.app-settings__titled {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: 0.4rem;
+}
+
+.app-settings__titled .app-settings__section-title {
+  margin-bottom: 0;
+}
+
+/* A 32px target around a 16px glyph, pulled in so the title row keeps the
+   height of the other sections'. */
+.app-settings__info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.app-settings__info-icon {
+  display: inline-flex;
+}
+
+.app-settings__info-icon :deep(svg) {
+  width: 16px;
+  height: 16px;
 }
 
 /* Same box as the account dialog's rows, so a row that opens something looks
