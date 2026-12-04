@@ -44,7 +44,7 @@
 -- rare occasion they restore a list whose owner has since moved on -- and
 -- who has other options at that point. It no longer falls silently on the user.
 --
--- admin_restore_list is rewritten below to raise that named error rather
+-- admin_restore_list (in 008) raises that named error rather
 -- than let a raw 23505 surface, because "duplicate key value violates unique
 -- constraint" is not something a dashboard can act on.
 
@@ -65,56 +65,3 @@ comment on index public.lists_one_per_owner is
   'moderated list stops occupying its owner''s slot: being moderated is '
   'not the same as being banned, and profiles.banned_at is what bans an '
   'account. See 009 for why this overrides the reasoning in 003.';
-
--- ─── restore, when the slot has been taken since ─────────────────────────────
--- Same body as 008's, plus one check ahead of the update.
---
--- The check is a plain select rather than a catch of 23505: the constraint
--- would fire anyway, but only after the audit decision has been made, and the
--- error it raises names an index rather than a situation. This says what
--- happened in terms the dashboard can put on screen.
---
--- Deliberately NOT resolved by deleting the owner's newer list, or by
--- restoring in some detached state. Both would have this function destroy or
--- corrupt something to complete an undo, which is worse than declining and
--- saying why.
-create or replace function public.admin_restore_list(p_id uuid)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_owner text;
-begin
-  perform public.admin_guard();
-
-  select created_by into v_owner
-  from public.lists
-  where id = p_id and deleted_at is not null;
-
-  -- Idempotent, matching the original: already live, or no such list.
-  if not found then
-    return;
-  end if;
-
-  if exists (
-    select 1 from public.lists
-    where created_by = v_owner and deleted_at is null
-  ) then
-    raise exception
-      'This list''s owner has created another one since it was deleted. Restoring it would give them two.'
-      using errcode = 'P0001', detail = 'owner_slot_taken';
-  end if;
-
-  update public.lists
-  set deleted_at = null
-  where id = p_id and deleted_at is not null;
-
-  perform public.log_security_event(
-    'admin_list_restored',
-    p_id,
-    jsonb_build_object('actor', requesting_user_id())
-  );
-end;
-$$;

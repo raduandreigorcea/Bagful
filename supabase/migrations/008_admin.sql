@@ -93,7 +93,13 @@ revoke all on public.admin_users from anon, authenticated;
 drop function if exists public.is_admin();
 drop function if exists public.admin_guard();
 drop function if exists public.admin_user_facts();
+drop function if exists public.admin_user_facts(text[]);
 drop function if exists public.admin_list_facts();
+drop function if exists public.admin_list_facts(uuid[]);
+drop function if exists public.admin_snapshot_wanted();
+drop function if exists public.admin_snapshot_fresh();
+drop function if exists public.admin_totals_now();
+drop function if exists public.admin_refresh_stats();
 drop function if exists public.admin_overview(timestamptz);
 drop function if exists public.admin_activity_series(timestamptz, text);
 -- Retired: the Overview feed it served did not scale past a handful of users.
@@ -210,7 +216,18 @@ revoke all on function public.admin_guard() from public, anon, authenticated;
 --                 answer to the question this column can actually answer.
 --
 -- Anything that wants a true signup or session number has to record one first.
-create or replace function public.admin_user_facts()
+-- What those pages read through. The indexes behind it:
+create index if not exists idx_list_members_user_id on public.list_members (user_id);
+create index if not exists idx_list_members_joined_at on public.list_members (joined_at);
+create index if not exists idx_shopping_list_items_added_by on public.shopping_list_items (added_by, created_at);
+create index if not exists idx_shopping_list_items_created_at on public.shopping_list_items (created_at);
+create index if not exists idx_purchase_history_purchased_by on public.purchase_history (purchased_by, purchased_at);
+create index if not exists idx_purchase_history_purchased_at on public.purchase_history (purchased_at);
+create index if not exists idx_purchase_history_added_by on public.purchase_history (added_by);
+create index if not exists idx_product_catalog_contributed_by on public.product_catalog (contributed_by) where contributed_by is not null;
+create index if not exists idx_profiles_banned_at on public.profiles (banned_at) where banned_at is not null;
+
+create or replace function public.admin_user_facts(p_ids text[])
 returns table (
   user_id            text,
   display_name       text,
@@ -261,73 +278,65 @@ as $$
       coalesce(h.last_purchase, '-infinity'::timestamptz)
     ) as last_active
   from public.profiles p
-  left join (
+  -- One account at a time, each through an index, so the cost follows how many
+  -- were asked about and not how many exist. There is deliberately no way to ask
+  -- for everyone: a caller picks its page first.
+  cross join lateral (
     select
-      hm.user_id,
-      -- The COUNTS are of live lists only. A withdrawn list is not a
-      -- list this dashboard knows about, so reporting an account as "in 2"
-      -- when one of the two cannot be opened is a number that sends whoever
-      -- reads it to a not-found page. The membership row itself survives the
-      -- withdrawal untouched, which is what makes a restore whole; it just
-      -- stops being counted while the list is gone.
+      -- The COUNTS are of live lists only. A withdrawn list is not a list this
+      -- dashboard knows about, so reporting an account as "in 2" when one of the
+      -- two cannot be opened sends whoever reads it to a not-found page.
       count(*) filter (where hh.deleted_at is null) as lists,
       count(*) filter (
         where hh.deleted_at is null and hm.role in ('moderator', 'admin')
       ) as moderator_of,
       -- The DATES are not filtered. When this account first joined something,
       -- and when it last did, are facts about the account, and withdrawing a
-      -- list afterwards does not unmake them. Filtering here would move
-      -- first_seen forward onto the profile write and make an old account look
-      -- new -- see the first_seen caveat this function's header spells out.
-      min(hm.joined_at)                                   as first_join,
-      max(hm.joined_at)                                   as last_join
+      -- list afterwards does not unmake them.
+      min(hm.joined_at) as first_join,
+      max(hm.joined_at) as last_join
     from public.list_members hm
     join public.lists hh on hh.id = hm.list_id
-    group by hm.user_id
-  ) m on m.user_id = p.user_id
-  left join (
-    -- Live lists, for the same reason and one more: 009 made the ownership
-    -- slot itself count only live rows, so an owner whose list was
-    -- withdrawn may create another immediately. "Owns 1" beside a list
-    -- they can no longer open would be describing a slot nobody holds.
-    select hh.created_by as user_id, count(*) as owned
+    where hm.user_id = p.user_id
+  ) m
+  cross join lateral (
+    -- Live lists, for the same reason and one more: 009 made the ownership slot
+    -- itself count only live rows.
+    select count(*) as owned
     from public.lists hh
-    where hh.deleted_at is null
-    group by hh.created_by
-  ) o on o.user_id = p.user_id
-  left join (
+    where hh.created_by = p.user_id and hh.deleted_at is null
+  ) o
+  cross join lateral (
     select
-      si.added_by as user_id,
-      count(*)                                as items_added,
-      count(*) filter (where not si.checked)  as items_open,
-      max(si.created_at)                      as last_item
+      count(*)                               as items_added,
+      count(*) filter (where not si.checked) as items_open,
+      max(si.created_at)                     as last_item
     from public.shopping_list_items si
-    group by si.added_by
-  ) i on i.user_id = p.user_id
-  left join (
+    where si.added_by = p.user_id
+  ) i
+  cross join lateral (
     select
-      ph.purchased_by as user_id,
-      count(*)                        as purchases,
-      count(distinct ph.checkout_id)  as checkouts,
-      max(ph.purchased_at)            as last_purchase
+      count(*)                       as purchases,
+      count(distinct ph.checkout_id) as checkouts,
+      max(ph.purchased_at)           as last_purchase
     from public.purchase_history ph
-    group by ph.purchased_by
-  ) h on h.user_id = p.user_id
-  left join (
-    select pc.contributed_by as user_id, count(*) as products_added
+    where ph.purchased_by = p.user_id
+  ) h
+  cross join lateral (
+    select count(*) as products_added
     from public.product_catalog pc
-    where pc.contributed_by is not null
-    group by pc.contributed_by
-  ) c on c.user_id = p.user_id;
+    where pc.contributed_by = p.user_id
+  ) c
+  where p.user_id = any(p_ids);
 $$;
 
-revoke all on function public.admin_user_facts() from public, anon, authenticated;
+revoke all on function public.admin_user_facts(text[]) from public, anon, authenticated;
 
 -- ─── per-list facts ─────────────────────────────────────────────────────
 -- The same idea for the group. last_active here is the most recent thing anyone
 -- in the list did, so an inactive list is one nobody has shopped in,
 -- rather than one nobody has opened.
-create or replace function public.admin_list_facts()
+create or replace function public.admin_list_facts(p_ids uuid[])
 returns table (
   id              uuid,
   name            text,
@@ -381,39 +390,35 @@ as $$
     hh.deleted_at
   from public.lists hh
   left join public.profiles owner on owner.user_id = hh.created_by
-  left join (
+  cross join lateral (
     select
-      hm.list_id,
       count(*)                                                  as members,
       count(*) filter (where hm.role in ('moderator', 'admin')) as moderators,
       max(hm.joined_at)                                         as last_join
     from public.list_members hm
-    group by hm.list_id
-  ) m on m.list_id = hh.id
-  left join (
+    where hm.list_id = hh.id
+  ) m
+  cross join lateral (
     select
-      si.list_id,
       count(*)                               as items_total,
       count(*) filter (where not si.checked) as items_open,
       max(si.created_at)                     as last_item
     from public.shopping_list_items si
-    group by si.list_id
-  ) i on i.list_id = hh.id
-  left join (
+    where si.list_id = hh.id
+  ) i
+  cross join lateral (
     select
-      ph.list_id,
       count(*)                       as purchases,
       count(distinct ph.checkout_id) as checkouts,
       max(ph.purchased_at)           as last_purchase
     from public.purchase_history ph
-    group by ph.list_id
-  ) h on h.list_id = hh.id
-  left join (
-    select pc.list_id, count(*) as products_added
+    where ph.list_id = hh.id
+  ) h
+  cross join lateral (
+    select count(*) as products_added
     from public.product_catalog pc
-    where pc.list_id is not null
-    group by pc.list_id
-  ) c on c.list_id = hh.id
+    where pc.list_id = hh.id
+  ) c
   -- No filter here, and that is a reversal from how this read before.
   --
   -- Withdrawn lists were dropped in this one place, so that admin_overview,
@@ -435,10 +440,217 @@ as $$
   -- separate doors, and closing one taught me nothing about the other: the
   -- first end-to-end test deleted a list, watched it vanish from the app,
   -- and found it still sitting in the admin list.
-  ;
+  where hh.id = any(p_ids);
 $$;
 
-revoke all on function public.admin_list_facts() from public, anon, authenticated;
+revoke all on function public.admin_list_facts(uuid[]) from public, anon, authenticated;
+
+-- ─── staying quick when there is a lot of it ─────────────────────────────────
+-- Counting whole tables and ordering everyone by a counted column cost more with
+-- every account. Past a size, both read a snapshot that a job rebuilds every ten
+-- minutes: totals and sort order may then lag by that much, while every row shown
+-- is still worked out live. Below the size nothing here is used, and a snapshot
+-- that has stopped being rebuilt is ignored rather than trusted.
+--
+-- Rebuilt in the background rather than kept by triggers, so that none of this
+-- adds work, or a way to fail, to anything the app writes.
+create table if not exists public.admin_user_stats (
+  user_id     text primary key,
+  lists       bigint not null default 0,
+  items_added bigint not null default 0,
+  purchases   bigint not null default 0,
+  first_join  timestamptz,
+  last_done   timestamptz
+);
+create table if not exists public.admin_list_stats (
+  list_id    uuid primary key,
+  members    bigint not null default 0,
+  items_open bigint not null default 0,
+  purchases  bigint not null default 0,
+  last_done  timestamptz
+);
+create table if not exists public.admin_totals (
+  only_row     boolean primary key default true check (only_row),
+  counted      jsonb       not null,
+  refreshed_at timestamptz not null
+);
+-- No policies: only the definer functions below read or write these.
+alter table public.admin_user_stats enable row level security;
+alter table public.admin_list_stats enable row level security;
+alter table public.admin_totals     enable row level security;
+revoke all on public.admin_user_stats, public.admin_list_stats, public.admin_totals from anon, authenticated;
+
+create index if not exists idx_shopping_list_items_checked_at
+  on public.shopping_list_items (checked_at) where checked_at is not null;
+create index if not exists idx_product_catalog_created_at on public.product_catalog (created_at);
+create index if not exists idx_lists_created_at on public.lists (created_at);
+create index if not exists idx_profiles_updated_at on public.profiles (updated_at);
+
+/** Whether there are enough accounts for a snapshot to be worth its lag. */
+create or replace function public.admin_snapshot_wanted()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  -- The planner's estimate: asking how big the table is must not count it.
+  select greatest(c.reltuples, 0) >=
+         coalesce(nullif(current_setting('app.admin_snapshot_from', true), '')::real, 50000)
+  from pg_class c
+  where c.oid = 'public.profiles'::regclass;
+$$;
+
+create or replace function public.admin_snapshot_fresh()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.admin_snapshot_wanted()
+     and exists (select 1 from public.admin_totals t where t.refreshed_at > now() - interval '1 hour');
+$$;
+
+create or replace function public.admin_totals_now()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'totals', jsonb_build_object(
+      'users',            (select count(*) from public.profiles),
+      'lists',       (select count(*) from public.lists),
+      'memberships',      (select count(*) from public.list_members),
+      'list_items',       (select count(*) from public.shopping_list_items),
+      'list_items_open',  (select count(*) from public.shopping_list_items where not checked),
+      'purchases',        (select count(*) from public.purchase_history),
+      'checkouts',        (select count(distinct checkout_id) from public.purchase_history),
+      'local_products',   (select count(*) from public.product_catalog),
+      'community_products',
+        (select count(*) from public.product_catalog where source = 'community'),
+      'promoted_products',
+        (select count(*) from public.product_catalog where list_id is null),
+      'security_events',  (select count(*) from public.security_events)
+    ),
+    'distribution', jsonb_build_object(
+      'list_sizes', coalesce((
+        select jsonb_agg(t order by t.members)
+        from (
+          select coalesce(m.members, 0) as members, count(*) as lists
+          from public.lists l
+          left join (
+            select hm.list_id, count(*) as members from public.list_members hm group by hm.list_id
+          ) m on m.list_id = l.id
+          where l.deleted_at is null
+          group by 1
+        ) t
+      ), '[]'::jsonb),
+      'members_per_user', coalesce((
+        select jsonb_agg(t order by t.lists)
+        from (
+          select coalesce(m.lists, 0) as lists, count(*) as users
+          from public.profiles p
+          left join (
+            select hm.user_id, count(*) as lists
+            from public.list_members hm
+            join public.lists l on l.id = hm.list_id and l.deleted_at is null
+            group by hm.user_id
+          ) m on m.user_id = p.user_id
+          group by 1
+        ) t
+      ), '[]'::jsonb)
+    )
+  );
+$$;
+
+create or replace function public.admin_refresh_stats()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.admin_snapshot_wanted() then
+    return;
+  end if;
+
+  -- Upserts that skip unchanged rows, so readers keep the previous snapshot
+  -- while this runs and a quiet account costs no write.
+  insert into public.admin_user_stats as s (user_id, lists, items_added, purchases, first_join, last_done)
+  select p.user_id, coalesce(m.lists, 0), coalesce(i.n, 0), coalesce(h.n, 0), m.first_join,
+         greatest(m.last_join, i.latest, h.latest)
+  from public.profiles p
+  left join (
+    select hm.user_id, count(*) filter (where l.deleted_at is null) as lists,
+           min(hm.joined_at) as first_join, max(hm.joined_at) as last_join
+    from public.list_members hm join public.lists l on l.id = hm.list_id
+    group by hm.user_id
+  ) m on m.user_id = p.user_id
+  left join (
+    select si.added_by, count(*) as n, max(si.created_at) as latest
+    from public.shopping_list_items si group by si.added_by
+  ) i on i.added_by = p.user_id
+  left join (
+    select ph.purchased_by, count(*) as n, max(ph.purchased_at) as latest
+    from public.purchase_history ph group by ph.purchased_by
+  ) h on h.purchased_by = p.user_id
+  on conflict (user_id) do update
+    set lists = excluded.lists, items_added = excluded.items_added, purchases = excluded.purchases,
+        first_join = excluded.first_join, last_done = excluded.last_done
+    where (s.lists, s.items_added, s.purchases, s.first_join, s.last_done)
+      is distinct from
+          (excluded.lists, excluded.items_added, excluded.purchases, excluded.first_join, excluded.last_done);
+  delete from public.admin_user_stats s
+   where not exists (select 1 from public.profiles p where p.user_id = s.user_id);
+
+  insert into public.admin_list_stats as s (list_id, members, items_open, purchases, last_done)
+  select l.id, coalesce(m.n, 0), coalesce(i.open, 0), coalesce(h.n, 0),
+         greatest(m.latest, i.latest, h.latest)
+  from public.lists l
+  left join (
+    select hm.list_id, count(*) as n, max(hm.joined_at) as latest
+    from public.list_members hm group by hm.list_id
+  ) m on m.list_id = l.id
+  left join (
+    select si.list_id, count(*) filter (where not si.checked) as open, max(si.created_at) as latest
+    from public.shopping_list_items si group by si.list_id
+  ) i on i.list_id = l.id
+  left join (
+    select ph.list_id, count(*) as n, max(ph.purchased_at) as latest
+    from public.purchase_history ph group by ph.list_id
+  ) h on h.list_id = l.id
+  on conflict (list_id) do update
+    set members = excluded.members, items_open = excluded.items_open,
+        purchases = excluded.purchases, last_done = excluded.last_done
+    where (s.members, s.items_open, s.purchases, s.last_done)
+      is distinct from (excluded.members, excluded.items_open, excluded.purchases, excluded.last_done);
+  delete from public.admin_list_stats s
+   where not exists (select 1 from public.lists l where l.id = s.list_id);
+
+  insert into public.admin_totals (only_row, counted, refreshed_at)
+  values (true, public.admin_totals_now(), now())
+  on conflict (only_row) do update set counted = excluded.counted, refreshed_at = excluded.refreshed_at;
+end;
+$$;
+
+revoke all on function public.admin_snapshot_wanted() from public, anon, authenticated;
+revoke all on function public.admin_snapshot_fresh() from public, anon, authenticated;
+revoke all on function public.admin_totals_now() from public, anon, authenticated;
+revoke all on function public.admin_refresh_stats() from public, anon, authenticated;
+
+-- Wrapped like the sweep in 005: a database without pg_cron still migrates, and
+-- the dashboard then goes on counting live.
+do $cron$
+begin
+  create extension if not exists pg_cron;
+  perform cron.schedule('bagful-admin-stats', '*/10 * * * *', 'select public.admin_refresh_stats()');
+exception when others then
+  raise warning 'admin stats not scheduled (%); the dashboard counts live instead.', sqlerrm;
+end
+$cron$;
 
 -- ─── the overview ────────────────────────────────────────────────────────────
 -- Everything the landing screen needs in one round trip, because eleven separate
@@ -458,33 +670,40 @@ as $$
 declare
   v_since  timestamptz := coalesce(p_since, now() - interval '7 days');
   v_result jsonb;
+  v_counted jsonb;
+  v_at      timestamptz := now();
 begin
   perform public.admin_guard();
+
+  if public.admin_snapshot_fresh() then
+    select t.counted, t.refreshed_at into v_counted, v_at from public.admin_totals t;
+  else
+    v_counted := public.admin_totals_now();
+  end if;
 
   select jsonb_build_object(
     'generated_at', now(),
     'since',        v_since,
-    'totals', jsonb_build_object(
-      'users',            (select count(*) from public.profiles),
-      'lists',       (select count(*) from public.lists),
-      'memberships',      (select count(*) from public.list_members),
-      'list_items',       (select count(*) from public.shopping_list_items),
-      'list_items_open',  (select count(*) from public.shopping_list_items where not checked),
-      'purchases',        (select count(*) from public.purchase_history),
-      'checkouts',        (select count(distinct checkout_id) from public.purchase_history),
-      'local_products',   (select count(*) from public.product_catalog),
-      'community_products',
-        (select count(*) from public.product_catalog where source = 'community'),
-      'promoted_products',
-        (select count(*) from public.product_catalog where list_id is null),
-      'security_events',  (select count(*) from public.security_events)
-    ),
+    'totals_at',    v_at,
+    'totals',       v_counted->'totals',
     'window', jsonb_build_object(
       -- "New users" is first_seen, with the caveat admin_user_facts() spells out.
       'new_users',
-        (select count(*) from public.admin_user_facts() f where f.first_seen >= v_since),
+        (select count(*) from public.profiles p
+          where p.updated_at >= v_since
+            and not exists (select 1 from public.list_members m
+                             where m.user_id = p.user_id and m.joined_at < v_since)),
       'active_users',
-        (select count(*) from public.admin_user_facts() f where f.last_active >= v_since),
+        -- Only what moved in the window is read, through the time indexes. Joined
+        -- rather than `or ... in (...)`: past work_mem that form rescans the
+        -- whole set for every profile.
+        (select count(*) from (
+           select p.user_id as uid from public.profiles p where p.updated_at >= v_since
+           union select m.user_id from public.list_members m where m.joined_at >= v_since
+           union select i.added_by from public.shopping_list_items i where i.created_at >= v_since
+           union select h.purchased_by from public.purchase_history h where h.purchased_at >= v_since
+         ) moved
+         join public.profiles q on q.user_id = moved.uid),
       'new_lists',
         (select count(*) from public.lists where created_at >= v_since),
       'members_joined',
@@ -504,27 +723,7 @@ begin
       'security_events',
         (select count(*) from public.security_events where created_at >= v_since)
     ),
-    -- The lists and the list are small; this is the shape of them. Feeds the
-    -- two distribution strips on the overview without a second round trip.
-    'distribution', jsonb_build_object(
-      'list_sizes', coalesce((
-        select jsonb_agg(t order by t.members)
-        from (
-          select f.members, count(*) as lists
-          from public.admin_list_facts() f
-          where f.deleted_at is null
-          group by f.members
-        ) t
-      ), '[]'::jsonb),
-      'members_per_user', coalesce((
-        select jsonb_agg(t order by t.lists)
-        from (
-          select f.lists, count(*) as users
-          from public.admin_user_facts() f
-          group by f.lists
-        ) t
-      ), '[]'::jsonb)
-    )
+    'distribution', v_counted->'distribution'
   ) into v_result;
 
   return v_result;
@@ -686,42 +885,98 @@ declare
   v_dir   text    := case when lower(coalesce(p_dir, 'desc')) = 'asc' then 'asc' else 'desc' end;
   v_sort  text    := coalesce(p_sort, 'last_active');
   v_limit integer := least(greatest(coalesce(p_limit, 25), 1), 200);
+  v_snap  boolean := false;
 begin
   perform public.admin_guard();
+  v_snap := public.admin_snapshot_fresh();
 
+  -- The page is picked first, on the sort column alone, and only its rows are
+  -- worked out in full. A `where v_sort = ...` that is false skips its scan.
+  -- Sorting by a counted column still reads that one table for everyone.
   return query
-  with matched as (
-    select f.*, (a.user_id is not null) as is_admin
-    from public.admin_user_facts() f
-    left join public.admin_users a on a.user_id = f.user_id
+  with measured as (
+    select s.user_id as uid, (case v_sort
+             when 'lists' then s.lists
+             when 'items_added' then s.items_added
+             when 'purchases' then s.purchases
+             when 'first_seen' then extract(epoch from s.first_join)
+             when 'last_active' then extract(epoch from s.last_done)
+           end)::numeric as n
+      from public.admin_user_stats s
+     where v_snap and v_sort in ('lists', 'items_added', 'purchases', 'first_seen', 'last_active')
+    union all
+    select hm.user_id as uid, count(*) filter (where l.deleted_at is null)::numeric as n
+      from public.list_members hm join public.lists l on l.id = hm.list_id
+     where not v_snap and v_sort = 'lists' group by hm.user_id
+    union all
+    select si.added_by, count(*) from public.shopping_list_items si
+     where not v_snap and v_sort = 'items_added' group by si.added_by
+    union all
+    select ph.purchased_by, count(*) from public.purchase_history ph
+     where not v_snap and v_sort = 'purchases' group by ph.purchased_by
+    union all
+    select hm.user_id, extract(epoch from min(hm.joined_at)) from public.list_members hm
+     where not v_snap and v_sort = 'first_seen' group by hm.user_id
+    union all
+    select hm.user_id, extract(epoch from max(hm.joined_at)) from public.list_members hm
+     where not v_snap and v_sort = 'last_active' group by hm.user_id
+    union all
+    select si.added_by, extract(epoch from max(si.created_at)) from public.shopping_list_items si
+     where not v_snap and v_sort = 'last_active' group by si.added_by
+    union all
+    select ph.purchased_by, extract(epoch from max(ph.purchased_at)) from public.purchase_history ph
+     where not v_snap and v_sort = 'last_active' group by ph.purchased_by
+  ),
+  best as (
+    select x.uid, max(x.n) as n from measured x group by x.uid
+  ),
+  keyed as (
+    select
+      p.user_id as uid,
+      lower(p.display_name) as label,
+      case v_sort
+        when 'display_name' then null
+        -- least() and greatest() pass over a null.
+        when 'first_seen'  then least(extract(epoch from p.updated_at), b.n)
+        when 'last_active' then greatest(extract(epoch from p.updated_at), b.n)
+        else coalesce(b.n, 0)
+      end as k
+    from public.profiles p
+    left join best b on b.uid = p.user_id
     where p_query is null
        or btrim(p_query) = ''
-       or f.display_name ilike '%' || btrim(p_query) || '%'
-       or f.user_id      ilike '%' || btrim(p_query) || '%'
+       or p.display_name ilike '%' || btrim(p_query) || '%'
+       or p.user_id      ilike '%' || btrim(p_query) || '%'
+  ),
+  -- The limit sits beside the ORDER BY, so only the page is kept in order;
+  -- numbering every row first sorts all of them.
+  page as (
+    select y.uid, y.label, y.k, count(*) over () as total
+    from keyed y
+    order by
+      case when v_sort = 'display_name' and v_dir = 'asc'  then y.label end asc  nulls last,
+      case when v_sort = 'display_name' and v_dir = 'desc' then y.label end desc nulls last,
+      case when v_dir = 'asc'  then y.k end asc  nulls last,
+      case when v_dir = 'desc' then y.k end desc nulls last,
+      y.label asc, y.uid asc
+    limit v_limit
+    offset greatest(coalesce(p_offset, 0), 0)
   )
   select
-    m.user_id, m.display_name, m.image_url,
-    m.lists, m.owned_lists, m.moderator_of,
-    m.items_added, m.items_open, m.purchases, m.products_added,
-    m.first_seen, m.last_active, m.is_admin,
-    count(*) over () as total_count
-  from matched m
+    f.user_id, f.display_name, f.image_url,
+    f.lists, f.owned_lists, f.moderator_of,
+    f.items_added, f.items_open, f.purchases, f.products_added,
+    f.first_seen, f.last_active, (a.user_id is not null) as is_admin,
+    g.total as total_count
+  from page g
+  join public.admin_user_facts(array(select pg.uid from page pg)) f on f.user_id = g.uid
+  left join public.admin_users a on a.user_id = g.uid
   order by
-    case when v_sort = 'display_name' and v_dir = 'asc'  then lower(m.display_name) end asc  nulls last,
-    case when v_sort = 'display_name' and v_dir = 'desc' then lower(m.display_name) end desc nulls last,
-    case when v_sort = 'lists'   and v_dir = 'asc'  then m.lists   end asc  nulls last,
-    case when v_sort = 'lists'   and v_dir = 'desc' then m.lists   end desc nulls last,
-    case when v_sort = 'items_added'  and v_dir = 'asc'  then m.items_added  end asc  nulls last,
-    case when v_sort = 'items_added'  and v_dir = 'desc' then m.items_added  end desc nulls last,
-    case when v_sort = 'purchases'    and v_dir = 'asc'  then m.purchases    end asc  nulls last,
-    case when v_sort = 'purchases'    and v_dir = 'desc' then m.purchases    end desc nulls last,
-    case when v_sort = 'first_seen'   and v_dir = 'asc'  then m.first_seen   end asc  nulls last,
-    case when v_sort = 'first_seen'   and v_dir = 'desc' then m.first_seen   end desc nulls last,
-    case when v_sort = 'last_active'  and v_dir = 'asc'  then m.last_active  end asc  nulls last,
-    case when v_sort = 'last_active'  and v_dir = 'desc' then m.last_active  end desc nulls last,
-    lower(m.display_name) asc, m.user_id asc
-  limit v_limit
-  offset greatest(coalesce(p_offset, 0), 0);
+    case when v_sort = 'display_name' and v_dir = 'asc'  then g.label end asc  nulls last,
+    case when v_sort = 'display_name' and v_dir = 'desc' then g.label end desc nulls last,
+    case when v_dir = 'asc'  then g.k end asc  nulls last,
+    case when v_dir = 'desc' then g.k end desc nulls last,
+    g.label asc, g.uid asc;
 end;
 $$;
 
@@ -822,8 +1077,7 @@ begin
     ), '[]'::jsonb)
   )
   into v_result
-  from public.admin_user_facts() f
-  where f.user_id = p_user_id;
+  from public.admin_user_facts(array[p_user_id]) f;
 
   return v_result;   -- null when no such profile; the dashboard renders a 404 state
 end;
@@ -868,42 +1122,92 @@ declare
   v_dir   text    := case when lower(coalesce(p_dir, 'desc')) = 'asc' then 'asc' else 'desc' end;
   v_sort  text    := coalesce(p_sort, 'last_active');
   v_limit integer := least(greatest(coalesce(p_limit, 25), 1), 200);
+  v_snap  boolean := false;
 begin
   perform public.admin_guard();
+  v_snap := public.admin_snapshot_fresh();
 
+  -- Page first, then the facts, as in admin_list_users.
   return query
-  with matched as (
-    select f.* from public.admin_list_facts() f
-    where f.deleted_at is null
+  with measured as (
+    select s.list_id as lid, (case v_sort
+             when 'members' then s.members
+             when 'items_open' then s.items_open
+             when 'purchases' then s.purchases
+             when 'last_active' then extract(epoch from s.last_done)
+           end)::numeric as n
+      from public.admin_list_stats s
+     where v_snap and v_sort in ('members', 'items_open', 'purchases', 'last_active')
+    union all
+    select hm.list_id as lid, count(*)::numeric as n from public.list_members hm
+     where not v_snap and v_sort = 'members' group by hm.list_id
+    union all
+    select si.list_id, count(*) filter (where not si.checked) from public.shopping_list_items si
+     where not v_snap and v_sort = 'items_open' group by si.list_id
+    union all
+    select ph.list_id, count(*) from public.purchase_history ph
+     where not v_snap and v_sort = 'purchases' group by ph.list_id
+    union all
+    select hm.list_id, extract(epoch from max(hm.joined_at)) from public.list_members hm
+     where not v_snap and v_sort = 'last_active' group by hm.list_id
+    union all
+    select si.list_id, extract(epoch from max(si.created_at)) from public.shopping_list_items si
+     where not v_snap and v_sort = 'last_active' group by si.list_id
+    union all
+    select ph.list_id, extract(epoch from max(ph.purchased_at)) from public.purchase_history ph
+     where not v_snap and v_sort = 'last_active' group by ph.list_id
+  ),
+  best as (
+    select x.lid, max(x.n) as n from measured x group by x.lid
+  ),
+  keyed as (
+    select
+      l.id as lid,
+      lower(l.name) as label,
+      case v_sort
+        when 'name'        then null
+        when 'created_at'  then extract(epoch from l.created_at)
+        when 'last_active' then greatest(extract(epoch from l.created_at), b.n)
+        else coalesce(b.n, 0)
+      end as k
+    from public.lists l
+    left join public.profiles o on o.user_id = l.created_by
+    left join best b on b.lid = l.id
+    where l.deleted_at is null
       and (p_query is null
         or btrim(p_query) = ''
-        or f.name        ilike '%' || btrim(p_query) || '%'
-        or f.invite_code ilike '%' || btrim(p_query) || '%'
-        or f.owner_name  ilike '%' || btrim(p_query) || '%')
+        or l.name         ilike '%' || btrim(p_query) || '%'
+        or l.invite_code  ilike '%' || btrim(p_query) || '%'
+        or o.display_name ilike '%' || btrim(p_query) || '%')
+  ),
+  -- The limit sits beside the ORDER BY, so only the page is kept in order;
+  -- numbering every row first sorts all of them.
+  page as (
+    select y.lid, y.label, y.k, count(*) over () as total
+    from keyed y
+    order by
+      case when v_sort = 'name' and v_dir = 'asc'  then y.label end asc  nulls last,
+      case when v_sort = 'name' and v_dir = 'desc' then y.label end desc nulls last,
+      case when v_dir = 'asc'  then y.k end asc  nulls last,
+      case when v_dir = 'desc' then y.k end desc nulls last,
+      y.label asc, y.lid asc
+    limit v_limit
+    offset greatest(coalesce(p_offset, 0), 0)
   )
   select
-    m.id, m.name, m.emoji, m.invite_code, m.created_by, m.owner_name, m.owner_image_url,
-    m.created_at,
-    m.members, m.moderators, m.items_total, m.items_open,
-    m.purchases, m.checkouts, m.products_added, m.last_active,
-    count(*) over () as total_count
-  from matched m
+    f.id, f.name, f.emoji, f.invite_code, f.created_by, f.owner_name, f.owner_image_url,
+    f.created_at,
+    f.members, f.moderators, f.items_total, f.items_open,
+    f.purchases, f.checkouts, f.products_added, f.last_active,
+    g.total as total_count
+  from page g
+  join public.admin_list_facts(array(select pg.lid from page pg)) f on f.id = g.lid
   order by
-    case when v_sort = 'name'        and v_dir = 'asc'  then lower(m.name)  end asc  nulls last,
-    case when v_sort = 'name'        and v_dir = 'desc' then lower(m.name)  end desc nulls last,
-    case when v_sort = 'members'     and v_dir = 'asc'  then m.members      end asc  nulls last,
-    case when v_sort = 'members'     and v_dir = 'desc' then m.members      end desc nulls last,
-    case when v_sort = 'items_open'  and v_dir = 'asc'  then m.items_open   end asc  nulls last,
-    case when v_sort = 'items_open'  and v_dir = 'desc' then m.items_open   end desc nulls last,
-    case when v_sort = 'purchases'   and v_dir = 'asc'  then m.purchases    end asc  nulls last,
-    case when v_sort = 'purchases'   and v_dir = 'desc' then m.purchases    end desc nulls last,
-    case when v_sort = 'created_at'  and v_dir = 'asc'  then m.created_at   end asc  nulls last,
-    case when v_sort = 'created_at'  and v_dir = 'desc' then m.created_at   end desc nulls last,
-    case when v_sort = 'last_active' and v_dir = 'asc'  then m.last_active  end asc  nulls last,
-    case when v_sort = 'last_active' and v_dir = 'desc' then m.last_active  end desc nulls last,
-    lower(m.name) asc, m.id asc
-  limit v_limit
-  offset greatest(coalesce(p_offset, 0), 0);
+    case when v_sort = 'name' and v_dir = 'asc'  then g.label end asc  nulls last,
+    case when v_sort = 'name' and v_dir = 'desc' then g.label end desc nulls last,
+    case when v_dir = 'asc'  then g.k end asc  nulls last,
+    case when v_dir = 'desc' then g.k end desc nulls last,
+    g.label asc, g.lid asc;
 end;
 $$;
 
@@ -1006,8 +1310,7 @@ begin
     ), '[]'::jsonb)
   )
   into v_result
-  from public.admin_list_facts() f
-  where f.id = p_list_id;
+  from public.admin_list_facts(array[p_list_id]) f;
 
   return v_result;
 end;
@@ -1894,22 +2197,43 @@ begin
 end;
 $$;
 
+-- An owner may have made another list since: 009 lets a withdrawn one stop
+-- holding the slot. Checked ahead of the update so the refusal names the
+-- situation rather than an index, and declined rather than resolved by deleting
+-- the newer list. This lived in 009; re-applying this file alone put the older
+-- body back, so it has one home now.
 create or replace function public.admin_restore_list(p_id uuid)
 returns void
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_owner text;
 begin
   perform public.admin_guard();
+
+  select created_by into v_owner
+  from public.lists
+  where id = p_id and deleted_at is not null;
+
+  -- Idempotent, matching the original: already live, or no such list.
+  if not found then
+    return;
+  end if;
+
+  if exists (
+    select 1 from public.lists
+    where created_by = v_owner and deleted_at is null
+  ) then
+    raise exception
+      'This list''s owner has created another one since it was deleted. Restoring it would give them two.'
+      using errcode = 'P0001', detail = 'owner_slot_taken';
+  end if;
 
   update public.lists
   set deleted_at = null
   where id = p_id and deleted_at is not null;
-
-  if not found then
-    return;
-  end if;
 
   perform public.log_security_event(
     'admin_list_restored',
@@ -2112,7 +2436,9 @@ begin
     e.detail->>'actor'   as banned_by,
     b.display_name       as banned_by_name,
     b.image_url          as banned_by_image_url
-  from public.admin_user_facts() f
+  from public.admin_user_facts(array(
+    select p.user_id from public.profiles p where p.banned_at is not null
+  )) f
   -- Lateral rather than a group-by: one row per banned account, and the newest
   -- event wins. A ban that was lifted and given again reads as the second one,
   -- which is the one banned_at is describing.
@@ -2126,7 +2452,6 @@ begin
   ) e on true
   -- After the lateral, because it resolves the actor the lateral just found.
   left join public.profiles b on b.user_id = e.detail->>'actor'
-  where f.banned_at is not null
   order by f.banned_at desc;
 end;
 $$;

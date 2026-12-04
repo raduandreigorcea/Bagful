@@ -11,6 +11,7 @@ import {
   corsHeaders,
   missingSecrets,
   oneSignalNotificationsUrl,
+  clerkCountUrl,
   parseRequest,
   posthogActivityQuery,
   posthogChannel,
@@ -261,6 +262,12 @@ describe('PostHog version spread', () => {
   })
 })
 
+describe('Clerk counts', () => {
+  it('filters by a time in milliseconds', () => {
+    expect(new URL(clerkCountUrl('created_at_after', 5)).searchParams.get('created_at_after')).toBe('5')
+  })
+})
+
 describe('OneSignal subscribers', () => {
   const A = 'user_3D7fKKF1I9xyLOo7JxtSKW5N3WE'
   const B = 'user_2abcdefghijKLMNOPqrstuvwxyz'
@@ -346,6 +353,11 @@ describe('OneSignal', () => {
     const shaped = shapeNotification({ id: 'n3', data: { from, to: [to, 'not-an-id', 7] } })
     expect(shaped.from).toBe(from)
     expect(shaped.to).toEqual([to])
+  })
+
+  it('reads the recipients of an older push from the aliases it was aimed at', () => {
+    const to = 'user_2abcdefghijKLMNOPqrstuvwxyz'
+    expect(shapeNotification({ id: 'n4', include_aliases: { external_id: [to] } }).to).toEqual([to])
   })
 
   it('falls back to when it was queued while it is still sending', () => {
