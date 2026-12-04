@@ -255,6 +255,8 @@ describe('PostHog version spread', () => {
     const query = posthogVersionSpreadQuery('nightly').query
     expect(query.query).toContain("startsWith(distinct_id, 'user_')")
     expect(query.query).toContain('GROUP BY distinct_id')
+    // Counted in PostHog, so the answer does not grow with the number of people.
+    expect(query.query).toContain('GROUP BY version')
     expect(query.values).toEqual({ channel: 'nightly' })
   })
 })
@@ -303,6 +305,13 @@ describe('OneSignal subscribers', () => {
 })
 
 describe('OneSignal', () => {
+  it('pages back through notifications, within bounds', () => {
+    const ask = { service: 'onesignal', view: 'notifications' }
+    expect(parseRequest({ ...ask, offset: 100 })).toEqual({ ...ask, offset: 100 })
+    for (const offset of [-1, 1.5, 10_001, '50']) expect(parseRequest({ ...ask, offset })).toBeNull()
+    expect(new URL(oneSignalNotificationsUrl('app-1', 100)).searchParams.get('offset')).toBe('100')
+  })
+
   it('asks for the app it holds the key for', () => {
     expect(new URL(oneSignalNotificationsUrl('app-1')).searchParams.get('app_id')).toBe('app-1')
   })
@@ -329,6 +338,14 @@ describe('OneSignal', () => {
       remaining: 0,
       canceled: false,
     })
+  })
+
+  it('passes on who sent it and who got it, ids only', () => {
+    const from = 'user_3D7fKKF1I9xyLOo7JxtSKW5N3WE'
+    const to = 'user_2abcdefghijKLMNOPqrstuvwxyz'
+    const shaped = shapeNotification({ id: 'n3', data: { from, to: [to, 'not-an-id', 7] } })
+    expect(shaped.from).toBe(from)
+    expect(shaped.to).toEqual([to])
   })
 
   it('falls back to when it was queued while it is still sending', () => {

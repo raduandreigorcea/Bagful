@@ -18,7 +18,7 @@ export type Service = 'sentry' | 'onesignal' | 'clerk' | 'posthog'
 
 export type ServiceRequest =
   | { service: 'sentry'; view: 'issues' | 'feedback' }
-  | { service: 'onesignal'; view: 'notifications' }
+  | { service: 'onesignal'; view: 'notifications'; offset?: number }
   | { service: 'onesignal'; view: 'subscribers'; userIds: string[] }
   | { service: 'clerk'; view: 'summary' }
   | { service: 'clerk'; view: 'user'; userId: string }
@@ -100,6 +100,8 @@ export function corsHeaders(origin: string | null): Record<string, string> {
 
 // A Clerk user id. Checked because it is spliced into a URL path.
 const CLERK_USER_ID = /^user_[A-Za-z0-9]{10,64}$/
+// How far back the dashboard may page through OneSignal's notifications.
+const NOTIFICATION_OFFSET_MAX = 10_000
 // A Sentry issue id: digits, and spliced into a query string.
 const SENTRY_ISSUE_ID = /^\d{1,20}$/
 
@@ -108,7 +110,13 @@ export function parseRequest(body: unknown): ServiceRequest | null {
   if (!body || typeof body !== 'object') return null
   const { service, view, userId } = body as Record<string, unknown>
   if (service === 'sentry' && (view === 'issues' || view === 'feedback')) return { service, view }
-  if (service === 'onesignal' && view === 'notifications') return { service, view }
+  if (service === 'onesignal' && view === 'notifications') {
+    const { offset } = body as Record<string, unknown>
+    if (offset === undefined) return { service, view }
+    return typeof offset === 'number' && Number.isInteger(offset) && offset >= 0 && offset <= NOTIFICATION_OFFSET_MAX
+      ? { service, view, offset }
+      : null
+  }
   if (service === 'clerk' && (view === 'summary' || view === 'banned')) return { service, view }
   if (service === 'posthog' && view === 'activity') return { service, view }
   if (service === 'clerk' && view === 'user' && typeof userId === 'string' && CLERK_USER_ID.test(userId)) {
@@ -341,9 +349,11 @@ export function shapeSentryFeedback(raw: Raw): SentryFeedback {
 
 // ─── OneSignal ───────────────────────────────────────────────────────────────
 
-/** The newest notifications first; 50 is the most the endpoint returns. */
-export function oneSignalNotificationsUrl(appId: string): string {
-  return `https://api.onesignal.com/notifications?${new URLSearchParams({ app_id: appId, limit: '50' })}`
+/** The newest notifications first, 50 at a time: the most the endpoint returns. */
+export function oneSignalNotificationsUrl(appId: string, offset = 0): string {
+  const params = new URLSearchParams({ app_id: appId, limit: '50' })
+  if (offset) params.set('offset', String(offset))
+  return `https://api.onesignal.com/notifications?${params}`
 }
 
 /** The most people one subscribers request may ask about: it is one OneSignal call each. */
@@ -409,6 +419,9 @@ export interface PushNotification {
   errored: number
   remaining: number
   canceled: boolean
+  /** Who caused it and who it was aimed at. Absent on one sent without them (see pushData in push.ts). */
+  from?: string
+  to?: string[]
 }
 
 const unixToIso = (value: unknown): string | null => {
@@ -420,7 +433,12 @@ export function shapeNotification(raw: Raw): PushNotification {
   const contents = (raw.contents ?? {}) as Record<string, unknown>
   // English is the fallback every notification carries (push.ts sends all six).
   const text = str(contents.en) ?? Object.values(contents).map(str).find(Boolean) ?? ''
+  const data = (raw.data ?? {}) as Record<string, unknown>
+  const isId = (value: unknown): value is string => typeof value === 'string' && CLERK_USER_ID.test(value)
+  const to = Array.isArray(data.to) ? data.to.filter(isId) : []
   return {
+    ...(isId(data.from) ? { from: data.from } : {}),
+    ...(to.length ? { to } : {}),
     id: String(raw.id),
     text,
     at: unixToIso(raw.completed_at) ?? unixToIso(raw.queued_at),
@@ -641,6 +659,7 @@ export function testPushBody(appId: string, userId: string, channel: string): Re
     app_id: appId,
     target_channel: 'push',
     include_aliases: { external_id: [userId] },
+    data: { to: [userId] },
     headings: { en: `Bagful Admin · ${channel}` },
     contents: { en: `Test notification sent from ${channel}. If you can read this, push works.` },
     // The same presentation a real list notification has (push-on-item-insert), so a
@@ -761,26 +780,39 @@ export interface VersionState {
   version: string
 }
 
-// Every signed-in person PostHog has seen on this channel, with the version they
-// last reported, for the Overview pie. PostHog also holds ids that no longer have
-// an account (deleted people, bots), so it cannot count them itself: the admin
-// keeps only the ids that exist in the app database. Capped at 10000 people.
+// How many signed-in people PostHog saw on this channel, by the version they last
+// reported, for the Overview pie. Counted inside PostHog: shipping one row per
+// person to the browser, and checking each against the accounts, stops working
+// long before there are many of them. So an account deleted inside the window
+// is still counted until it ages out.
 export function posthogVersionSpreadQuery(channel: string): Record<string, unknown> {
   return {
     query: {
       kind: 'HogQLQuery',
       query: `
-        SELECT distinct_id, argMax(toString(properties.app_version), timestamp)
-        FROM events
-        WHERE timestamp >= now() - INTERVAL ${POSTHOG_DAYS} DAY
-          AND properties.channel = {channel}
-          AND isNotNull(properties.app_version)
-          AND startsWith(distinct_id, 'user_')
-        GROUP BY distinct_id
-        LIMIT 10000`,
+        SELECT version, count() AS people
+        FROM (
+          SELECT distinct_id, argMax(toString(properties.app_version), timestamp) AS version
+          FROM events
+          WHERE timestamp >= now() - INTERVAL ${POSTHOG_DAYS} DAY
+            AND properties.channel = {channel}
+            AND isNotNull(properties.app_version)
+            AND startsWith(distinct_id, 'user_')
+          GROUP BY distinct_id
+        )
+        GROUP BY version
+        ORDER BY people DESC
+        LIMIT 100`,
       values: { channel },
     },
   }
+}
+
+export function shapeVersionSpread(raw: unknown): { version: string; people: number }[] {
+  const rows = ((raw as Raw | null)?.results ?? []) as unknown[]
+  return rows.flatMap((row) =>
+    Array.isArray(row) && typeof row[0] === 'string' && row[0] ? [{ version: row[0], people: Number(row[1]) || 0 }] : [],
+  )
 }
 
 /** Only the people PostHog heard from; the rest are simply absent. */

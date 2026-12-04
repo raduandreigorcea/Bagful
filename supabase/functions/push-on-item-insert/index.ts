@@ -36,6 +36,7 @@ import {
   checkoutBody,
   itemAddedBody,
   localisedContents,
+  pushData,
   recipientsFor,
   routePayload,
   secretMatches,
@@ -81,6 +82,8 @@ async function sendPush(options: {
    */
   contents: Record<string, string>
   listId: string
+  /** The person whose action this reports. */
+  senderId: string
   idempotencyKey: string
 }): Promise<Response> {
   // One collapsing notification per list: web_push_topic (browsers) and
@@ -100,6 +103,7 @@ async function sendPush(options: {
       // stays a single key while `contents` below does not.
       headings: { en: 'Bagful' },
       contents: options.contents,
+      data: pushData(options.senderId, options.recipientIds),
       // The status-bar icon Chrome on Android shows for a web push. It keeps
       // only the image's shape, so this is the logo's one-colour outline
       // (scripts/build-icons.mjs). The production URL serves both channels:
@@ -147,6 +151,7 @@ async function handleItemAdded(item: ItemRecord): Promise<Response> {
     recipientIds,
     contents: localisedContents((locale) => itemAddedBody(who, item, locale)),
     listId: item.list_id,
+    senderId: item.added_by,
     idempotencyKey: item.id,
   })
 }
@@ -173,6 +178,7 @@ async function handleCheckout(purchase: PurchaseRecord): Promise<Response> {
     recipientIds,
     contents: localisedContents((locale) => checkoutBody(who, items, locale)),
     listId: purchase.list_id,
+    senderId: purchase.purchased_by,
     idempotencyKey: purchase.checkout_id,
   })
 }

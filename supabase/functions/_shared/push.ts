@@ -233,6 +233,16 @@ export function recipientsFor(
 }
 
 /**
+ * Who sent a notification and who it went to, carried in its `data`. OneSignal's
+ * list of notifications gives back `data` but not the aliases it was aimed at,
+ * so this is what lets the admin dashboard search by person. Ids only, ones the
+ * members of a list can already see, and capped because `data` may hold 2 KB.
+ */
+export function pushData(from: string, to: string[]): { from: string; to: string[] } {
+  return { from, to: to.slice(0, 40) }
+}
+
+/**
  * Whether the webhook presented the right shared secret.
  *
  * This is the ONLY thing standing between an unauthenticated POST and a push to
