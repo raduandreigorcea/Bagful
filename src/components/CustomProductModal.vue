@@ -8,7 +8,9 @@ import { ref, computed, watch, nextTick } from 'vue'
 import AppButton from './AppButton.vue'
 import AppModal from './AppModal.vue'
 import { ITEM_NAME_MAX_LENGTH, PRODUCT_MAKER_MAX_LENGTH } from '../lib/limits'
-import { t } from '../lib/i18n'
+import { getLocale, t } from '../lib/i18n'
+import { track } from '../lib/analytics'
+import { OPEN_FOOD_FACTS_NAME, OPEN_FOOD_FACTS_URL, suggestFromOpenFoodFacts } from '../lib/openFoodFacts'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -45,6 +47,34 @@ const maker = ref('')
 const barcode = ref('')
 const nameInput = ref<HTMLInputElement | null>(null)
 
+// Where a scanned code's second opinion stands: being asked, or filled in.
+const lookup = ref<'idle' | 'looking' | 'filled'>('idle')
+let lookupId = 0
+
+// The dialog is usable the whole time, so an answer only ever lands in a form
+// nobody has written in. One that arrives after a close or a reopen is dropped.
+async function suggestFor(code: string) {
+  const id = ++lookupId
+  lookup.value = 'idle'
+  if (!code) return
+  lookup.value = 'looking'
+  try {
+    const found = await suggestFromOpenFoodFacts(code, getLocale())
+    if (id !== lookupId) return
+    track('barcode_suggested', { found: !!found })
+    if (!found || name.value || maker.value) {
+      lookup.value = 'idle'
+      return
+    }
+    name.value = found.name
+    maker.value = found.maker
+    lookup.value = 'filled'
+  } catch {
+    // A suggestion is a convenience; the form already works without one.
+    if (id === lookupId) lookup.value = 'idle'
+  }
+}
+
 // Every open starts from the add form's text with a blank maker, so a previous
 // visit can never leave a stale manufacturer attached to a different product.
 // The barcode starts from whatever the scan found, which is empty for a product
@@ -52,10 +82,14 @@ const nameInput = ref<HTMLInputElement | null>(null)
 watch(
   () => props.open,
   async (open) => {
-    if (!open) return
+    if (!open) {
+      lookupId++
+      return
+    }
     name.value = props.initialName
     maker.value = ''
     barcode.value = props.initialBarcode
+    void suggestFor(props.initialBarcode)
     await nextTick()
     nameInput.value?.focus()
     nameInput.value?.select()
@@ -188,6 +222,14 @@ function submit() {
             </span>
           </label>
 
+          <p v-if="lookup !== 'idle'" class="custom-product-note" role="status">
+            <template v-if="lookup === 'looking'">{{ t('custom.looking') }}</template>
+            <template v-else>
+              {{ t('custom.suggestedLead') }}
+              <a class="custom-product-source" :href="OPEN_FOOD_FACTS_URL" target="_blank" rel="noopener noreferrer">{{ OPEN_FOOD_FACTS_NAME }}</a>{{ t('custom.suggestedEnd') }}
+            </template>
+          </p>
+
           <div class="custom-product-dialog__actions">
             <AppButton variant="secondary" block type="button" @click="emit('cancel')">{{ t('common.cancel') }}</AppButton>
             <AppButton variant="primary" block type="submit" :disabled="!canSubmit">{{ t('custom.submit') }}</AppButton>
@@ -311,6 +353,11 @@ function submit() {
   font-size: var(--text-xs);
   color: var(--text-disabled);
   line-height: var(--leading-snug);
+}
+
+.custom-product-source {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .custom-product-form {

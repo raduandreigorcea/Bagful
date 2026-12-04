@@ -87,13 +87,10 @@ describe('product data attribution', () => {
     expect(text).toContain('Lidl')
   })
 
-  it('no longer claims a licence it is not using', async () => {
-    // The catalog was rebuilt around retailer listings on 2026-09-04. Leaving
-    // an ODbL notice up for data the app no longer touches would be a false
-    // statement about where its data comes from.
-    const text = (await openAbout()).text()
-    expect(text).not.toContain('Open Food Facts')
-    expect(text).not.toContain('ODbL')
+  it('names Open Food Facts, whose licence requires it, for unknown barcodes', async () => {
+    const wrapper = await openAbout()
+    expect(wrapper.text()).toContain('ODbL')
+    expect(wrapper.findAll('a').map((a) => a.attributes('href'))).toContain('https://world.openfoodfacts.org')
   })
 
   it('links to each shop', async () => {

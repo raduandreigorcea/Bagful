@@ -3,9 +3,18 @@
 // The escape hatch for products the catalog doesn't have. It is the only way to
 // give a hand-typed item a maker, so the maker must survive the round trip, and
 // a reopen must never carry a previous product's maker onto a new one.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import CustomProductModal from '../src/components/CustomProductModal.vue'
+
+const off = vi.hoisted(() => ({ suggest: null }))
+vi.mock('../src/lib/openFoodFacts', async (importOriginal) => ({
+  ...(await importOriginal()),
+  suggestFromOpenFoodFacts: (...args) => off.suggest(...args),
+}))
+beforeEach(() => {
+  off.suggest = vi.fn(async () => null)
+})
 
 function fields(wrapper) {
   const inputs = wrapper.findAll('input')
@@ -22,6 +31,49 @@ async function openWith(initialName = '', initialBarcode = '') {
 }
 
 const submitButton = (wrapper) => wrapper.find('.app-btn--primary')
+
+describe('CustomProductModal and an unknown barcode', () => {
+  const CODE = '5449000000996'
+  const found = { name: 'Coca-Cola, 330 ml', maker: 'Coca-Cola' }
+
+  it('fills in what Open Food Facts calls it, and says where that came from', async () => {
+    off.suggest = vi.fn(async () => found)
+    const wrapper = await openWith('', CODE)
+
+    expect(off.suggest).toHaveBeenCalledWith(CODE, 'en')
+    expect(fields(wrapper).name.element.value).toBe(found.name)
+    expect(fields(wrapper).maker.element.value).toBe(found.maker)
+    expect(wrapper.find('[role="status"]').text()).toContain('Open Food Facts')
+  })
+
+  it('never writes over what was typed while it was asking', async () => {
+    let answer
+    off.suggest = vi.fn(() => new Promise((resolve) => (answer = resolve)))
+    const wrapper = await openWith('', CODE)
+
+    await fields(wrapper).name.setValue('Suc')
+    answer(found)
+    await flushPromises()
+
+    expect(fields(wrapper).name.element.value).toBe('Suc')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+  })
+
+  it('stays a plain form when the lookup fails', async () => {
+    off.suggest = vi.fn(async () => {
+      throw new Error('down')
+    })
+    const wrapper = await openWith('', CODE)
+
+    expect(fields(wrapper).name.element.value).toBe('')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+  })
+
+  it('asks nothing when there is no barcode', async () => {
+    await openWith('Branza')
+    expect(off.suggest).not.toHaveBeenCalled()
+  })
+})
 
 describe('CustomProductModal', () => {
   it('renders nothing while closed', () => {

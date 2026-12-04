@@ -50,6 +50,8 @@ type EventProps = {
   item_added: { source: ItemSource }
   item_checked: undefined
   barcode_scanned: { found: boolean }
+  /** Whether Open Food Facts could name a code our own databases did not. */
+  barcode_suggested: { found: boolean }
   invite_sent: undefined
   shop_filter_used: { shop: string }
   onboarding_completed: undefined

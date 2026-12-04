@@ -74,6 +74,8 @@ const es: Catalog = {
     'No se ha podido contactar con GitHub. Inténtalo de nuevo cuando vuelvas a estar en línea.',
   'about.creditLead': 'Datos de productos de',
   'about.creditEnd': '.',
+  'about.barcodeCreditLead': 'Los códigos de barras desconocidos se buscan en',
+  'about.barcodeCreditEnd': ' (ODbL).',
 
   'error.genericTitle': 'Algo ha salido mal',
   'error.offline': 'Parece que estás sin conexión. Comprueba tu conexión e inténtalo de nuevo.',
@@ -159,6 +161,9 @@ const es: Catalog = {
   'custom.barcodeNote': 'Se guarda con el producto, para que el próximo escaneo lo encuentre.',
   'custom.barcodeInvalid':
     'Un código de barras tiene de 8 a 14 dígitos. Vacía el campo para omitirlo.',
+  'custom.looking': 'Buscando este código de barras…',
+  'custom.suggestedLead': 'Rellenado desde',
+  'custom.suggestedEnd': '. Comprueba que sea tu producto.',
   'custom.submit': 'Añadir a la lista',
 
   'scanner.pointCamera': 'Apunta la cámara a un código de barras',

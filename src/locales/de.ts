@@ -74,6 +74,8 @@ const de: Catalog = {
     'GitHub war nicht erreichbar. Versuche es erneut, wenn du wieder online bist.',
   'about.creditLead': 'Produktdaten von',
   'about.creditEnd': '.',
+  'about.barcodeCreditLead': 'Unbekannte Barcodes werden nachgeschlagen bei',
+  'about.barcodeCreditEnd': ' (ODbL).',
 
   'error.genericTitle': 'Etwas ist schiefgelaufen',
   'error.offline': 'Du scheinst offline zu sein. Prüfe deine Verbindung und versuche es erneut.',
@@ -159,6 +161,9 @@ const de: Catalog = {
   'custom.barcodeNote': 'Wird beim Produkt gespeichert, damit der nächste Scan es findet.',
   'custom.barcodeInvalid':
     'Ein Barcode hat 8 bis 14 Ziffern. Leere das Feld, um ihn zu überspringen.',
+  'custom.looking': 'Barcode wird gesucht…',
+  'custom.suggestedLead': 'Ausgefüllt aus',
+  'custom.suggestedEnd': '. Prüfe, ob es dein Produkt ist.',
   'custom.submit': 'Zur Liste hinzufügen',
 
   'scanner.pointCamera': 'Richte die Kamera auf einen Barcode',

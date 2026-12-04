@@ -107,6 +107,8 @@ export default {
   // the "from A, B and C" order, which is what makes splitting it this way safe.
   'about.creditLead': 'Product data from',
   'about.creditEnd': '.',
+  'about.barcodeCreditLead': 'Unknown barcodes are looked up on',
+  'about.barcodeCreditEnd': ' (ODbL).',
 
   'error.genericTitle': 'Something went wrong',
   'error.offline': 'You appear to be offline. Check your connection and try again.',
@@ -189,6 +191,9 @@ export default {
   'custom.barcodePlaceholder': '8 to 14 digits',
   'custom.barcodeNote': 'Saved with the product, so the next scan finds it.',
   'custom.barcodeInvalid': 'A barcode is 8 to 14 digits. Clear the field to skip it.',
+  'custom.looking': 'Looking up this barcode…',
+  'custom.suggestedLead': 'Filled in from',
+  'custom.suggestedEnd': '. Check it matches your product.',
   'custom.submit': 'Add to list',
 
   'scanner.pointCamera': 'Point the camera at a barcode',

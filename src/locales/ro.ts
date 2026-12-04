@@ -76,6 +76,8 @@ const ro: Catalog = {
     'Nu s-a putut contacta GitHub pentru verificare. Încearcă din nou când ești online.',
   'about.creditLead': 'Date despre produse de la',
   'about.creditEnd': '.',
+  'about.barcodeCreditLead': 'Codurile de bare necunoscute sunt căutate în',
+  'about.barcodeCreditEnd': ' (ODbL).',
 
   'error.genericTitle': 'Ceva nu a mers bine',
   'error.offline': 'Se pare că ești offline. Verifică conexiunea și încearcă din nou.',
@@ -164,6 +166,9 @@ const ro: Catalog = {
   'custom.barcodePlaceholder': '8 până la 14 cifre',
   'custom.barcodeNote': 'Se salvează cu produsul, ca următoarea scanare să îl găsească.',
   'custom.barcodeInvalid': 'Un cod de bare are între 8 și 14 cifre. Golește câmpul ca să îl sari.',
+  'custom.looking': 'Caut codul de bare…',
+  'custom.suggestedLead': 'Completat din',
+  'custom.suggestedEnd': '. Verifică dacă e produsul tău.',
   'custom.submit': 'Adaugă pe listă',
 
   'scanner.pointCamera': 'Îndreaptă camera spre un cod de bare',
