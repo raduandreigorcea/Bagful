@@ -29,7 +29,7 @@
 -- Runs inside a transaction that is rolled back, so it leaves no data behind.
 
 begin;
-select plan(107);
+select plan(124);
 
 -- ── Seed as the migration/superuser role (bypasses RLS) ──────────────────────
 -- Two lists owned by two different people, plus a third account that is in
@@ -928,6 +928,108 @@ select throws_ok(
   '42501',
   null,
   'the snapshot is not readable by a client role'
+);
+
+-- ── The account actions that leave no other trace ────────────────────────────
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"plain_one"}';
+select throws_ok(
+  $$ select public.admin_log_account_action('impersonate', 'plain_two') $$,
+  '42501', null, 'admin_log_account_action refuses a non-admin'
+);
+
+set local request.jwt.claims = '{"sub":"admin_one"}';
+select lives_ok(
+  $$ select public.admin_log_account_action('impersonate', 'plain_two') $$,
+  'an admin''s impersonation is recorded'
+);
+select throws_ok(
+  $$ select public.admin_log_account_action('anything', 'plain_two') $$,
+  'P0001', null, 'and only the two actions it knows'
+);
+reset role;
+select is(
+  (select actor || ' ' || (detail->>'target') from public.security_events
+    where kind = 'admin_user_impersonated' order by created_at desc limit 1),
+  'admin_one plain_two',
+  'naming who did it and to whom'
+);
+
+insert into public.admin_users (user_id, note) values ('plain_two', 'to be deleted');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"admin_one"}';
+select lives_ok($$ select public.admin_delete_user('plain_two') $$, 'an admin deletes another admin''s account');
+reset role;
+select is(
+  (select count(*)::int from public.admin_users where user_id = 'plain_two'),
+  0,
+  'and no admin row is left behind'
+);
+
+-- ── The two ways of reading a page have to agree ─────────────────────────────
+-- Past the snapshot size, pages, searches and the Overview are read from what a
+-- job prepared. Same data here, so the answers must be the same ones.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"admin_one"}';
+set local app.admin_snapshot_from = '1000000000';
+
+create temp table live as
+select
+  (select jsonb_agg(jsonb_build_array(s, d, (select array_agg(user_id) from public.admin_list_users(null, s, d)),
+                                           (select max(total_count) from public.admin_list_users(null, s, d))) order by s, d)
+     from unnest(array['display_name','lists','items_added','purchases','first_seen','last_active']) s,
+          unnest(array['asc','desc']) d) as users,
+  (select jsonb_agg(jsonb_build_array(s, d, (select array_agg(id) from public.admin_lists(null, s, d)),
+                                           (select max(total_count) from public.admin_lists(null, s, d))) order by s, d)
+     from unnest(array['name','members','items_open','purchases','created_at','last_active']) s,
+          unnest(array['asc','desc']) d) as lists,
+  (select array_agg(user_id) from public.admin_list_users('the plain')) as user_search,
+  (select array_agg(id) from public.admin_lists('list')) as list_search,
+  (select array_agg(id) from public.admin_lists('pat')) as owner_search,
+  public.admin_overview(now() - interval '24 hours')->'window' as day_window,
+  (select jsonb_agg(x) from public.admin_activity_series(now() - interval '168 hours', 'day') x) as week_series;
+
+reset role;
+set local app.admin_snapshot_from = '0';
+analyze public.profiles;
+select lives_ok($$ select public.admin_refresh_stats(); select public.admin_refresh_windows() $$, 'both jobs run');
+select is((select count(*)::int from public.admin_cache), 12, 'every range the dashboard offers is prepared');
+set local role authenticated;
+
+select is(
+  (select jsonb_agg(jsonb_build_array(s, d, (select array_agg(user_id) from public.admin_list_users(null, s, d)),
+                                           (select max(total_count) from public.admin_list_users(null, s, d))) order by s, d)
+     from unnest(array['display_name','lists','items_added','purchases','first_seen','last_active']) s,
+          unnest(array['asc','desc']) d),
+  (select users from live), 'users: same order and total for every sort');
+select is(
+  (select jsonb_agg(jsonb_build_array(s, d, (select array_agg(id) from public.admin_lists(null, s, d)),
+                                           (select max(total_count) from public.admin_lists(null, s, d))) order by s, d)
+     from unnest(array['name','members','items_open','purchases','created_at','last_active']) s,
+          unnest(array['asc','desc']) d),
+  (select lists from live), 'lists: same order and total for every sort');
+select is((select array_agg(user_id) from public.admin_list_users('the plain')),
+          (select user_search from live), 'the same accounts are found');
+select is((select array_agg(id) from public.admin_lists('list')),
+          (select list_search from live), 'the same lists are found by name');
+select is((select array_agg(id) from public.admin_lists('pat')),
+          (select owner_search from live), 'and by their owner');
+select is(public.admin_overview(now() - interval '24 hours')->'window',
+          (select day_window from live), 'the prepared window counts what the live one counts');
+select is((select jsonb_agg(x) from public.admin_activity_series(now() - interval '168 hours', 'day') x),
+          (select week_series from live), 'and so does the prepared series');
+
+-- ── Bans, a page at a time ───────────────────────────────────────────────────
+select public.admin_ban_user('plain_one', 'sold counterfeit parsley');
+select is(
+  (select user_id || ' ' || total_count from public.admin_banned_users(p_query => 'parsley')),
+  'plain_one 1',
+  'a ban is found by its reason, with the total beside it'
+);
+select is(
+  (select array_agg(user_id) from public.admin_banned_users(p_ids => array['plain_one','admin_one'])),
+  array['plain_one'],
+  'and a handful of ids can be asked which of them are banned'
 );
 
 select * from finish();

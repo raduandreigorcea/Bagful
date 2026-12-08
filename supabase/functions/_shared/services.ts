@@ -95,6 +95,8 @@ export function corsHeaders(origin: string | null): Record<string, string> {
     vary: 'origin',
     'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
     'access-control-allow-methods': 'POST, OPTIONS',
+    // Without it the browser asks permission again before nearly every call.
+    'access-control-max-age': '3600',
   }
 }
 
@@ -471,6 +473,8 @@ export interface ClerkUser {
   twoFactor: boolean
   banned: boolean
   locked: boolean
+  /** Set when the address was withheld, so a page can say so instead of "none". */
+  emailHidden?: boolean
 }
 
 const msToIso = (value: unknown): string | null => {
@@ -505,6 +509,15 @@ export function shapeClerkUser(raw: Raw): ClerkUser {
     banned: raw.banned === true,
     locked: raw.locked === true,
   }
+}
+
+/**
+ * Addresses are for owners. `summary` and `user` are open to any admin of either
+ * project, and the Clerk instance is one, so without this an admin of
+ * development reads production people's email (see CLERK_OWNERS_SECRET).
+ */
+export function forViewer(user: ClerkUser, isOwner: boolean): ClerkUser {
+  return isOwner ? user : { ...user, email: null, emailHidden: true }
 }
 
 /** `/users/count` answers `{ total_count }`; older docs show a bare number. */
@@ -634,16 +647,18 @@ export function actorTokenBody(userId: string, actor: string): Record<string, un
   return { user_id: userId, actor: { sub: actor }, expires_in_seconds: ACTOR_TOKEN_SECONDS }
 }
 
-// Clerk cannot filter by ban, so this reads the newest accounts and the caller keeps
-// the banned ones. ponytail: 500 is Clerk's page limit; past that many accounts,
-// page with offset.
-export function clerkAllUsersUrl(): string {
-  return `${CLERK_API}/users?${new URLSearchParams({ limit: '500', order_by: '-created_at' })}`
-}
+// Clerk cannot filter by ban, so finding the bans made outside Bagful means reading
+// accounts and keeping the banned ones. Reading all of them stops being possible long
+// before a million (2000 requests, past Clerk's own rate limit), so it reads the
+// newest few pages and says whether that was everyone. Bans made from the dashboard
+// do not depend on this: the app database records them.
+export const CLERK_PAGE = 500
+export const CLERK_BAN_PAGES = 4
 
-/** How many accounts passed a date filter, in unix milliseconds. */
-export function clerkCountUrl(filter: 'created_at_after' | 'last_active_at_after', since: number): string {
-  return `${CLERK_API}/users/count?${new URLSearchParams({ [filter]: String(since) })}`
+export function clerkAllUsersUrl(offset = 0): string {
+  const params = new URLSearchParams({ limit: String(CLERK_PAGE), order_by: '-created_at' })
+  if (offset) params.set('offset', String(offset))
+  return `${CLERK_API}/users?${params}`
 }
 
 export function clerkSearchUrl(query: string): string {

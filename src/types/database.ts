@@ -9,24 +9,48 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      admin_cache: {
+        Row: {
+          computed_at: string
+          key: string
+          value: Json
+        }
+        Insert: {
+          computed_at: string
+          key: string
+          value: Json
+        }
+        Update: {
+          computed_at?: string
+          key?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       admin_list_stats: {
         Row: {
+          created_at: string | null
           items_open: number
-          last_done: string | null
+          label: string | null
+          last_active: string | null
           list_id: string
           members: number
           purchases: number
         }
         Insert: {
+          created_at?: string | null
           items_open?: number
-          last_done?: string | null
+          label?: string | null
+          last_active?: string | null
           list_id: string
           members?: number
           purchases?: number
         }
         Update: {
+          created_at?: string | null
           items_open?: number
-          last_done?: string | null
+          label?: string | null
+          last_active?: string | null
           list_id?: string
           members?: number
           purchases?: number
@@ -53,25 +77,28 @@ export type Database = {
       }
       admin_user_stats: {
         Row: {
-          first_join: string | null
+          first_seen: string | null
           items_added: number
-          last_done: string | null
+          label: string | null
+          last_active: string | null
           lists: number
           purchases: number
           user_id: string
         }
         Insert: {
-          first_join?: string | null
+          first_seen?: string | null
           items_added?: number
-          last_done?: string | null
+          label?: string | null
+          last_active?: string | null
           lists?: number
           purchases?: number
           user_id: string
         }
         Update: {
-          first_join?: string | null
+          first_seen?: string | null
           items_added?: number
-          last_done?: string | null
+          label?: string | null
+          last_active?: string | null
           lists?: number
           purchases?: number
           user_id?: string
@@ -460,7 +487,12 @@ export type Database = {
         Returns: undefined
       }
       admin_banned_users: {
-        Args: never
+        Args: {
+          p_ids?: string[]
+          p_limit?: number
+          p_offset?: number
+          p_query?: string
+        }
         Returns: {
           banned_at: string
           banned_by: string
@@ -470,6 +502,7 @@ export type Database = {
           image_url: string
           lists: number
           reason: string
+          total_count: number
           user_id: string
         }[]
       }
@@ -498,7 +531,7 @@ export type Database = {
       admin_delete_product: { Args: { p_id: string }; Returns: undefined }
       admin_delete_user: { Args: { p_user_id: string }; Returns: undefined }
       admin_deleted_lists: {
-        Args: never
+        Args: { p_limit?: number; p_offset?: number; p_query?: string }
         Returns: {
           deleted_at: string
           emoji: string
@@ -506,6 +539,7 @@ export type Database = {
           items_total: number
           members: number
           name: string
+          total_count: number
         }[]
       }
       admin_event_digest: {
@@ -642,6 +676,10 @@ export type Database = {
           total_count: number
         }[]
       }
+      admin_log_account_action: {
+        Args: { p_action: string; p_user_id: string }
+        Returns: undefined
+      }
       admin_overview: { Args: { p_since?: string }; Returns: Json }
       admin_rate_limits: {
         Args: { p_limit?: number }
@@ -655,6 +693,7 @@ export type Database = {
         }[]
       }
       admin_refresh_stats: { Args: never; Returns: undefined }
+      admin_refresh_windows: { Args: never; Returns: undefined }
       admin_restore_list: { Args: { p_id: string }; Returns: undefined }
       admin_revoke: { Args: { p_user_id: string }; Returns: undefined }
       admin_security_events: {
@@ -677,6 +716,19 @@ export type Database = {
           list_id: string
           list_name: string
           total_count: number
+        }[]
+      }
+      admin_series_now: {
+        Args: { p_bucket: string; p_since: string }
+        Returns: {
+          active_users: number
+          bucket: string
+          checkouts: number
+          items_added: number
+          items_checked: number
+          members_joined: number
+          new_lists: number
+          purchases: number
         }[]
       }
       admin_snapshot_fresh: { Args: never; Returns: boolean }
@@ -725,6 +777,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_window_now: { Args: { p_since: string }; Returns: Json }
       bump_product_popularity: {
         Args: { p_list_id?: string; p_maker?: string; p_name: string }
         Returns: undefined

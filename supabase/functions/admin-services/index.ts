@@ -35,14 +35,16 @@
 // The decisions (which requests exist, what is sent back) are in
 // ../_shared/services.ts and tested from test/services.test.js.
 
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import {
   actorTokenBody,
   callerId,
   clerkSearchUrl,
-  clerkCountUrl,
   clerkAllUsersUrl,
   CLERK_API,
+  CLERK_BAN_PAGES,
+  CLERK_PAGE,
+  forViewer,
   corsHeaders,
   isAction,
   posthogRecordingsQuery,
@@ -71,12 +73,12 @@ import {
   posthogChannel,
   posthogQueryUrl,
   shapePostHogActivity,
-  readClerkCount,
   sentryEnvironments,
   sentryIssuesUrl,
   sentryEnvironmentsUrl,
   knownEnvironments,
   sentryProjectUrl,
+  readClerkCount,
   shapeClerkUser,
   shapeNotification,
   shapeSentryFeedback,
@@ -158,8 +160,10 @@ async function oneSignal(offset?: number) {
 // Whether each of these people can be pushed to, one OneSignal lookup apiece.
 // A 404 is an answer, not a fault: the app signs a device in under the Clerk id
 // only when someone turns notifications on, so most people are simply unknown.
+// Any other failure leaves that one person out; it fails the request only when
+// nobody could be looked up.
 async function subscribers(userIds: string[]) {
-  return await Promise.all(
+  const settled = await Promise.allSettled(
     userIds.map(async (userId) => {
       const url = oneSignalUserUrl(env('ONESIGNAL_APP_ID')!, userId)
       try {
@@ -171,78 +175,52 @@ async function subscribers(userIds: string[]) {
       }
     }),
   )
+  const answered = settled.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
+  if (!answered.length) throw (settled[0] as PromiseRejectedResult).reason
+  return answered
+}
+
+async function posthogQuery(query: Record<string, unknown>): Promise<unknown> {
+  const res = await fetch(posthogQueryUrl(), {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${env('POSTHOG_PERSONAL_API_KEY')}`,
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify(query),
+    signal: AbortSignal.timeout(20_000),
+  })
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null
+    const detail = typeof body?.detail === 'string' ? body.detail : undefined
+    throw new UpstreamError('posthog', res.status, { path: new URL(posthogQueryUrl()).pathname, detail })
+  }
+  return await res.json()
 }
 
 async function posthog() {
   const channel = posthogChannel(env('SUPABASE_URL'))
-  const res = await fetch(posthogQueryUrl(), {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${env('POSTHOG_PERSONAL_API_KEY')}`,
-      'content-type': 'application/json',
-      accept: 'application/json',
-    },
-    body: JSON.stringify(posthogActivityQuery(channel)),
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null
-    const detail = typeof body?.detail === 'string' ? body.detail : undefined
-    throw new UpstreamError('posthog', res.status, { path: new URL(posthogQueryUrl()).pathname, detail })
-  }
-  return shapePostHogActivity(await res.json(), channel)
+  return shapePostHogActivity(await posthogQuery(posthogActivityQuery(channel)), channel)
 }
 
 async function posthogRecordings(userIds?: string[]) {
-  const res = await fetch(posthogQueryUrl(), {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${env('POSTHOG_PERSONAL_API_KEY')}`,
-      'content-type': 'application/json',
-      accept: 'application/json',
-    },
-    body: JSON.stringify(userIds ? posthogReplayersQuery(userIds) : posthogRecordingsQuery()),
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null
-    const detail = typeof body?.detail === 'string' ? body.detail : undefined
-    throw new UpstreamError('posthog', res.status, { path: new URL(posthogQueryUrl()).pathname, detail })
-  }
-  const raw = await res.json()
+  const raw = await posthogQuery(userIds ? posthogReplayersQuery(userIds) : posthogRecordingsQuery())
   return userIds ? shapeReplayers(userIds, raw) : shapePostHogRecordings(raw)
 }
 
 async function posthogVersions(userIds?: string[]) {
-  const res = await fetch(posthogQueryUrl(), {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${env('POSTHOG_PERSONAL_API_KEY')}`,
-      'content-type': 'application/json',
-      accept: 'application/json',
-    },
-    body: JSON.stringify(
-      userIds
-        ? posthogVersionsQuery(userIds, posthogChannel(env('SUPABASE_URL')))
-        : posthogVersionSpreadQuery(posthogChannel(env('SUPABASE_URL'))),
-    ),
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null
-    const detail = typeof body?.detail === 'string' ? body.detail : undefined
-    throw new UpstreamError('posthog', res.status, { path: new URL(posthogQueryUrl()).pathname, detail })
-  }
-  const raw = await res.json()
+  const channel = posthogChannel(env('SUPABASE_URL'))
+  const raw = await posthogQuery(userIds ? posthogVersionsQuery(userIds, channel) : posthogVersionSpreadQuery(channel))
   return userIds ? shapeVersions(raw) : shapeVersionSpread(raw)
 }
 
 // Every write, one place. `caller` is the signed-in admin's Clerk id.
-// The Clerk half of a ban went through but Bagful's own did not. A ban is both doors,
-// so this is a failure, with the way out in the message: it is safe to press again.
-class AppBanError extends Error {}
+// This project's database refused its half of an action. The message says what did
+// and did not happen, and what to do about it.
+class DatabaseStepError extends Error {}
 
-async function act(request: ServiceAction, caller: string | null, db: ReturnType<typeof createClient>) {
+async function act(request: ServiceAction, caller: string | null, db: SupabaseClient) {
   if (request.service === 'clerk') {
     const auth = `Bearer ${env('CLERK_SECRET_KEY')}`
     const user = `${CLERK_API}/users/${request.userId}`
@@ -256,7 +234,7 @@ async function act(request: ServiceAction, caller: string | null, db: ReturnType
           ? await db.rpc('admin_ban_user', { p_user_id: request.userId, p_reason: request.reason ?? '' })
           : await db.rpc('admin_unban_user', { p_user_id: request.userId })
       if (error) {
-        throw new AppBanError(
+        throw new DatabaseStepError(
           `Clerk is done, but Bagful's own ${request.action} failed: ${error.message}. Press the button again to finish it.`,
         )
       }
@@ -273,11 +251,20 @@ async function act(request: ServiceAction, caller: string | null, db: ReturnType
       }
       const { error } = await db.rpc('admin_delete_user', { p_user_id: request.userId })
       if (error) {
-        throw new AppBanError(
+        throw new DatabaseStepError(
           `Clerk is done, but deleting Bagful's own data failed: ${error.message}. Press the button again to finish it.`,
         )
       }
       return { deleted: true }
+    }
+    // What is left changes nothing in the database, so it is recorded there first,
+    // and not done at all if that fails (admin_log_account_action).
+    const { error: unrecorded } = await db.rpc('admin_log_account_action', {
+      p_action: request.action,
+      p_user_id: request.userId,
+    })
+    if (unrecorded) {
+      throw new DatabaseStepError(`Nothing was done: it could not be written to the audit trail (${unrecorded.message}).`)
     }
     if (request.action === 'revoke_sessions') {
       const sessions = (await getJson('clerk', `${CLERK_API}/sessions?user_id=${request.userId}&status=active&limit=100`, auth)) as unknown
@@ -291,14 +278,10 @@ async function act(request: ServiceAction, caller: string | null, db: ReturnType
       }
       return { revoked }
     }
-    // impersonate: a one-time sign-in link, valid for ten minutes. It is NOT logged to
-    // security_events (that table is written by the database); this line is the record.
+    // impersonate: a one-time sign-in link, valid for ten minutes.
     const token = (await sendJson('clerk', 'POST', `${CLERK_API}/actor_tokens`, auth, actorTokenBody(request.userId, caller!))) as {
       url?: string
     }
-    // The record of an impersonation: the function log, since nothing else writes one.
-    // eslint-disable-next-line no-console
-    console.log(`[admin-services] ${caller} created an impersonation link for ${request.userId}`)
     return { url: token.url ?? null }
   }
   if (request.service === 'sentry') {
@@ -325,43 +308,64 @@ async function act(request: ServiceAction, caller: string | null, db: ReturnType
   return { sent: pushWasSent(sent) }
 }
 
-async function clerk(request: Extract<ServiceRequest, { service: 'clerk' }>) {
+type ServiceRead = Exclude<ServiceRequest, ServiceAction>
+
+async function clerk(request: Extract<ServiceRead, { service: 'clerk' }>, isOwner: boolean) {
   const auth = `Bearer ${env('CLERK_SECRET_KEY')}`
-  if ('view' in request && request.view === 'search') {
+  if (request.view === 'search') {
     const rows = (await getJson('clerk', clerkSearchUrl(request.query), auth)) as Record<string, unknown>[]
     return rows.map(shapeClerkUser)
   }
-  if ('view' in request && request.view === 'banned') {
-    const rows = (await getJson('clerk', clerkAllUsersUrl(), auth)) as Record<string, unknown>[]
-    return rows.map(shapeClerkUser).filter((user) => user.banned)
+  if (request.view === 'banned') {
+    const users = []
+    for (let page = 0; page < CLERK_BAN_PAGES; page++) {
+      const rows = (await getJson('clerk', clerkAllUsersUrl(page * CLERK_PAGE), auth)) as Record<string, unknown>[]
+      users.push(...rows.map(shapeClerkUser).filter((user) => user.banned))
+      if (rows.length < CLERK_PAGE) return { users, complete: true }
+    }
+    return { users, complete: false }
   }
-  if ('view' in request && request.view === 'user') {
+  if (request.view === 'user') {
     try {
-      return shapeClerkUser((await getJson('clerk', `${CLERK_API}/users/${request.userId}`, auth)) as Record<string, unknown>)
+      const raw = (await getJson('clerk', `${CLERK_API}/users/${request.userId}`, auth)) as Record<string, unknown>
+      return forViewer(shapeClerkUser(raw), isOwner)
     } catch (error) {
       // A profile can outlive its Clerk account. That is an answer, not a fault.
       if (error instanceof UpstreamError && error.status === 404) return null
       throw error
     }
   }
-  const week = Date.now() - 7 * 86_400_000
-  const counted = async (url: string) => readClerkCount(await getJson('clerk', url, auth))
-  // Extra figures: if Clerk refuses them, the accounts are still answered.
-  const figures = Promise.all([
-    counted(clerkCountUrl('created_at_after', week)),
-    counted(clerkCountUrl('last_active_at_after', week)),
-  ]).then(
-    ([newWeek, activeWeek]) => ({ newWeek, activeWeek }),
-    () => ({}),
-  )
   const [count, recent] = await Promise.all([
     getJson('clerk', `${CLERK_API}/users/count`, auth),
     getJson('clerk', `${CLERK_API}/users?order_by=-last_sign_in_at&limit=25`, auth),
   ])
   return {
     total: readClerkCount(count),
-    recent: (recent as Record<string, unknown>[]).map(shapeClerkUser),
-    ...(await figures),
+    recent: (recent as Record<string, unknown>[]).map((raw) => forViewer(shapeClerkUser(raw), isOwner)),
+  }
+}
+
+function read(request: ServiceRead, isOwner: boolean): Promise<unknown> {
+  switch (request.service) {
+    case 'sentry':
+      return sentry(request.view)
+    case 'onesignal':
+      return request.view === 'subscribers' ? subscribers(request.userIds) : oneSignal(request.offset)
+    case 'clerk':
+      return clerk(request, isOwner)
+    case 'posthog':
+      switch (request.view) {
+        case 'activity':
+          return posthog()
+        case 'recordings':
+          return posthogRecordings()
+        case 'replayers':
+          return posthogRecordings(request.userIds)
+        case 'versions':
+          return posthogVersions(request.userIds)
+        case 'version-spread':
+          return posthogVersions()
+      }
   }
 }
 
@@ -396,17 +400,18 @@ Deno.serve(async (req) => {
   }
 
   // The Clerk key is one instance wide while is_admin() is per project: see CLERK_OWNERS_SECRET.
-  const owner = refuseClerkRequest(request, callerId(authorization), parseOwners(env('CLERK_ACTION_ADMINS')))
+  const caller = callerId(authorization)
+  const owners = parseOwners(env('CLERK_ACTION_ADMINS'))
+  const owner = refuseClerkRequest(request, caller, owners)
   if (owner) return reply(403, { code: 'refused', error: owner })
 
   if (isAction(request)) {
-    const caller = callerId(authorization)
     const refusal = refuseAction(request, caller)
     if (refusal) return reply(403, { code: 'refused', error: refusal })
     try {
       return reply(200, { data: await act(request, caller, db) })
     } catch (error) {
-      if (error instanceof AppBanError) return reply(502, { code: 'upstream', status: 0, error: error.message })
+      if (error instanceof DatabaseStepError) return reply(502, { code: 'upstream', status: 0, error: error.message })
       if (error instanceof UpstreamError) return reply(502, { code: 'upstream', status: error.status, error: error.message })
       const message = error instanceof Error ? error.message : String(error)
       return reply(502, { code: 'upstream', status: 0, error: `Could not reach ${request.service}: ${message}` })
@@ -414,20 +419,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const data =
-      request.service === 'sentry'
-        ? await sentry((request as { view: 'issues' | 'feedback' }).view)
-        : request.service === 'onesignal'
-          ? (request as { view: string }).view === 'subscribers'
-            ? await subscribers((request as { userIds: string[] }).userIds)
-            : await oneSignal((request as { offset?: number }).offset)
-          : request.service === 'posthog'
-            ? (request as { view: string }).view === 'versions' || (request as { view: string }).view === 'version-spread'
-              ? await posthogVersions((request as { userIds?: string[] }).userIds)
-              : (request as { view: string }).view !== 'activity'
-                ? await posthogRecordings((request as { userIds?: string[] }).userIds)
-                : await posthog()
-            : await clerk(request as Extract<ServiceRequest, { service: 'clerk' }>)
+    const data = await read(request, caller !== null && owners.includes(caller))
     return reply(200, { data })
   } catch (error) {
     if (error instanceof UpstreamError) {
