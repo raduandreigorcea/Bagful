@@ -11,18 +11,17 @@ import {
   corsHeaders,
   missingSecrets,
   oneSignalNotificationsUrl,
-  clerkCountUrl,
   parseRequest,
   posthogActivityQuery,
   posthogChannel,
   shapePostHogActivity,
-  readClerkCount,
   sentryEnvironments,
   sentryEnvironmentsUrl,
   knownEnvironments,
   sentryIssuesUrl,
   sentryProjectUrl,
   shapeClerkUser,
+  forViewer,
   shapeNotification,
   shapeSubscriber,
   oneSignalUserUrl,
@@ -34,6 +33,7 @@ import {
   shapeReplayers,
   shapeSentryFeedback,
   shapeSentryIssue,
+  readClerkCount,
   signInMethods,
   upstreamMessage,
 } from '../supabase/functions/_shared/services.ts'
@@ -66,6 +66,10 @@ describe('parseRequest', () => {
 })
 
 describe('corsHeaders', () => {
+  it('lets the browser remember the permission instead of asking before every call', () => {
+    expect(corsHeaders('http://localhost:5174')['access-control-max-age']).toBe('3600')
+  })
+
   it('lets the dashboard dev server read the answer', () => {
     expect(corsHeaders('http://localhost:5174')['access-control-allow-origin']).toBe('http://localhost:5174')
     expect(corsHeaders('http://127.0.0.1:5174')['access-control-allow-origin']).toBe('http://127.0.0.1:5174')
@@ -259,12 +263,6 @@ describe('PostHog version spread', () => {
     // Counted in PostHog, so the answer does not grow with the number of people.
     expect(query.query).toContain('GROUP BY version')
     expect(query.values).toEqual({ channel: 'nightly' })
-  })
-})
-
-describe('Clerk counts', () => {
-  it('filters by a time in milliseconds', () => {
-    expect(new URL(clerkCountUrl('created_at_after', 5)).searchParams.get('created_at_after')).toBe('5')
   })
 })
 
@@ -649,5 +647,13 @@ describe('Clerk owners', () => {
   it('keeps only well-formed ids from the list', () => {
     expect(parseOwners(` ${ME} , nonsense,${THEM}`)).toEqual([ME, THEM])
     expect(parseOwners(undefined)).toEqual([])
+  })
+})
+
+describe('addresses are for owners', () => {
+  it('withholds the email from anyone else and says it did', () => {
+    const user = shapeClerkUser({ id: 'user_1', email_addresses: [{ id: 'e', email_address: 'a@b.c' }] })
+    expect(forViewer(user, true).email).toBe('a@b.c')
+    expect(forViewer(user, false)).toMatchObject({ email: null, emailHidden: true })
   })
 })
